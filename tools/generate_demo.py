@@ -650,6 +650,8 @@ dump("site.json", {
     "fullName": "Kepler Universitätsklinikum – Neuromed Campus",
     "address": "Wagner-Jauregg-Weg 15, 4020 Linz",
     "phone": "+43 5 7680 87-0",
+    # Ziel für Google Maps (Name + Adresse statt Koordinaten, damit kein fremder Eintrag als Ziel erscheint)
+    "navDestinations": {"default": "Kepler Universitätsklinikum Neuromed Campus, Wagner-Jauregg-Weg 15, 4020 Linz"},
     "center": [14.2962, 48.2806], "zoom": 17.2, "bearing": -20, "pitch": 45,
     "levels": LEVELS,
     "defaultStart": "haupteingang",

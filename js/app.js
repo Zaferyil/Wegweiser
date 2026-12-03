@@ -755,9 +755,12 @@
     if (!r) return;
     try { localStorage.setItem('kw-lastroute', JSON.stringify({ site: state.siteId, to: state.to, mode: state.mode, park: state.viaParking, ts: Date.now() })); } catch (e) { /* privat */ }
     if (r.leg && (r.legMode !== 'walk' || r.leg.d > 600)) {
-      const c = state.poiById.get(r.handover).coord;
       const tm = { car: 'driving', bike: 'bicycling', walk: 'walking' }[r.legMode];
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}&travelmode=${tm}`;
+      // Ziel als Name + Adresse: mit reinen Koordinaten zeigt Google Maps (v. a. am PC) den nächstgelegenen
+      // fremden Eintrag als Ziel an (z. B. eine Ladestation). Eigene Texte je Übergabepunkt in site.json → navDestinations.
+      const nd = state.site.navDestinations || {};
+      const dest = nd[r.handover] || nd.default || `${state.site.fullName || state.site.name}, ${state.site.address}`;
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=${tm}`;
       const w = window.open(url, '_blank', 'noopener');
       if (!w) location.href = url;
       return;

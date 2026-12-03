@@ -1,7 +1,7 @@
 /* Kepler Wegweiser – Service Worker (WebApp / Offline)
  * Bei jeder Änderung an App-Dateien VERSION erhöhen, damit installierte Apps aktualisiert werden.
  */
-const VERSION = 'kw-2026-12-03-11';
+const VERSION = 'kw-2026-12-03-12';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';     // Standortdaten (network-first, offline aus Cache)
 const MAP = 'map-v1';       // Hintergrundkarte (Kacheln, Schriften) – stale-while-revalidate
