@@ -123,9 +123,12 @@
     const lv = parseInt(params.get('level'), 10);
     if (!Number.isNaN(lv)) setLevel(lv);
     // Startansicht: ganzer Campus im sichtbaren Kartenbereich (über dem Panel)
+    state.buildingsGeo = buildings;
     if (!state.here && !to && !state.kiosk && !params.get('level')) fitCampus(buildings);
   }
-  function fitCampus(bl) {
+  function fitCampus(bl, animate) {
+    if (!bl) return;
+    state.buildingsGeo = bl;
     const cs = []; const walk = (c) => (typeof c[0] === 'number' ? cs.push(c) : c.forEach(walk));
     bl.features.forEach((f) => walk(f.geometry.coordinates));
     if (!cs.length) return;
@@ -133,7 +136,7 @@
     const mobile = innerWidth < 760;
     const pad = mobile ? { top: 50, bottom: innerHeight * 0.42 + 20, left: 16, right: 56 } : { top: 60, bottom: 60, left: 440, right: 90 };
     const cam = map.cameraForBounds(b, { padding: pad, bearing: state.site.bearing || 0 });
-    if (cam) map.jumpTo({ ...cam, pitch: 35, bearing: state.site.bearing || 0, zoom: cam.zoom + 0.15 });
+    if (cam) map[animate ? 'flyTo' : 'jumpTo']({ ...cam, pitch: state.is3d ? 35 : 0, bearing: state.site.bearing || 0, zoom: cam.zoom + 0.15, padding: 0, duration: 900 });
   }
 
   // ------------------------------------------------------------ Karte
@@ -986,11 +989,16 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
     $('#menu-acc').checked = state.accessible;
     $('#menu-acc').addEventListener('change', (e) => { state.accessible = e.target.checked; try { localStorage.setItem('kw-acc', state.accessible ? '1' : '0'); } catch (x) { /* privat */ } if (state.view === 'route') showRoute(); });
-    $('#menu-home').addEventListener('click', () => { setMenu(false); setView('search'); openCategory(null); map.flyTo({ center: state.site.center, zoom: state.site.zoom, bearing: state.site.bearing || 0, pitch: state.is3d ? 45 : 0 }); });
+    $('#menu-home').addEventListener('click', () => { setMenu(false); if (state.view === 'route') { setRoute(null); markers.forEach((m) => m.remove()); markers = []; } setView('search'); openCategory(null); fitCampus(state.buildingsGeo, true); });
     $('#lang-quick').addEventListener('click', () => document.querySelector(`.lang button[data-lang="${state.lang === 'de' ? 'en' : 'de'}"]`).click());
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+      const fromRoute = state.view === 'route';
       setView('search');
       if (detailMarker) { detailMarker.remove(); detailMarker = null; }
+      if (fromRoute) { setRoute(null); markers.forEach((m) => m.remove()); markers = []; }
+      // Karte zurück zur Übersicht (bzw. zum „Sie sind hier“-Punkt)
+      if (state.here) { const hp = state.poiById.get(state.here); map.flyTo({ center: hp.coord, zoom: 18.1, pitch: 45, bearing: state.site.bearing || 0, padding: mapPadding(), duration: 800 }); }
+      else if (!state.cat) fitCampus(state.buildingsGeo, true);
     }));
     $('#route-from').addEventListener('change', (e) => { state.from = e.target.value || null; showRoute(); });
     $('#route-to').addEventListener('change', (e) => { state.to = e.target.value || null; showRoute(); });
