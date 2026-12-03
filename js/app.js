@@ -389,10 +389,10 @@
     } else {
       // Startseite: wichtige Ziele (Chips) · Kategorien (Balken) · Bereiche mit Karten
       const IMP = [['notaufnahme', 'notfall'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
-      html += '<div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || state.poiById.has(id)).map(([id, ic]) => {
+      html += '<div class="imp-wrap"><button class="imp-nav prev" data-impnav="-1" aria-label="‹">‹</button><div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || state.poiById.has(id)).map(([id, ic]) => {
         const label = id === '__wc' ? t('qWc') : nm(state.poiById.get(id)).split(' / ')[0];
         return `<button class="imp${id === 'notaufnahme' ? ' urgent' : ''}" ${id === '__wc' || id === 'notaufnahme' ? `data-quick="${id === '__wc' ? 'wc' : id}"` : `data-poi="${esc(id)}"`}>${ICON[ic] || ''}<span>${esc(label)}</span></button>`;
-      }).join('') + '</div>';
+      }).join('') + '</div><button class="imp-nav next" data-impnav="1" aria-label="›">›</button></div>';
       let last = null;
       try { last = JSON.parse(localStorage.getItem('kw-lastroute') || 'null'); } catch (e) { /* privat */ }
       if (last && last.site === state.siteId && Date.now() - last.ts < 12 * 3600e3 && state.poiById.has(last.to)) {
@@ -426,6 +426,20 @@
       state.mode = last.mode || state.mode; state.viaParking = last.park === true; state.from = '__gps'; state.to = last.to; showRoute();
     }));
     box.querySelectorAll('[data-morecats]').forEach((b) => b.addEventListener('click', () => { showAllCats = !showAllCats; renderResults(); }));
+    const row = box.querySelector('.imp-row');
+    if (row) {
+      const wrap = row.parentElement;
+      const upd = () => { wrap.classList.toggle('at-start', row.scrollLeft < 4); wrap.classList.toggle('at-end', row.scrollLeft + row.clientWidth > row.scrollWidth - 4); };
+      row.addEventListener('scroll', upd, { passive: true }); requestAnimationFrame(upd);
+      wrap.querySelectorAll('[data-impnav]').forEach((b) => b.addEventListener('click', () => row.scrollBy({ left: +b.dataset.impnav * row.clientWidth * 0.7, behavior: 'smooth' })));
+      // Mausrad senkrecht -> waagrecht scrollen
+      row.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && row.scrollWidth > row.clientWidth) { const before = row.scrollLeft; row.scrollLeft += e.deltaY; if (row.scrollLeft !== before) e.preventDefault(); } }, { passive: false });
+      // Mit der Maus ziehen
+      let drag = null;
+      row.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') drag = { x: e.clientX, s: row.scrollLeft, moved: false }; });
+      window.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) { drag.moved = true; row.style.scrollSnapType = 'none'; } row.scrollLeft = drag.s - dx; });
+      window.addEventListener('pointerup', () => { if (drag && drag.moved) { row.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true }); } drag = null; row.style.scrollSnapType = ''; });
+    }
     box.querySelectorAll('[data-showmap]').forEach((b) => b.addEventListener('click', () => { openCategory(b.dataset.showmap); if (state.mapCat !== b.dataset.showmap) toggleMapCat(b.dataset.showmap); }));
     box.querySelectorAll('[data-mapcat]').forEach((b) => b.addEventListener('click', () => toggleMapCat(state.cat)));
   }
