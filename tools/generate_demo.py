@@ -652,6 +652,8 @@ dump("site.json", {
     "phone": "+43 5 7680 87-0",
     # Google-Maps-Ziel je Übergabepunkt (Auto ohne Parken: Aussteigen vor dem Haupteingang)
     "navTargets": {"ausstiegszone": "haupteingang"},
+    # Besucherinfo (Startseite) – bitte mit dem Haus abstimmen
+    "visitorInfo": {"hours": {"de": "Allgemein täglich 14:00–18:00 Uhr", "en": "Generally daily 2–6 pm"}, "hoursNote": {"de": "Neuro-Intensivstation: 14:30–16:00 und 19:00–20:00 Uhr oder nach telefonischer Vereinbarung. Einzelne Stationen können abweichende Zeiten haben.", "en": "Neuro intensive care: 2:30–4 pm and 7–8 pm or by arrangement by phone. Some wards may have different hours."}},
     "center": [14.2962, 48.2806], "zoom": 17.2, "bearing": -20, "pitch": 45,
     "levels": LEVELS,
     "defaultStart": "haupteingang",

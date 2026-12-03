@@ -312,6 +312,7 @@
     route: SVG('M6 19a2 2 0 1 0 0-.1|M18 7a2 2 0 1 0 0-.1|M6 17V11a4 4 0 0 1 4-4h6'),
     map: SVG('M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2-6-2z|M9 4.5v13|M15 6.5v13'),
     share: SVG('M14 5l6 6-6 6|M20 11h-8a7 7 0 0 0-7 7v1'),
+    phone: SVG('M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z'),
     clock: SVG('M12 7.5V12l3 2', '<circle cx="12" cy="12" r="8.5"/>'),
   };
   const visiblePois = () => state.pois.filter((p) => !p.id.startsWith('aufzug-'));
@@ -405,15 +406,29 @@
         + shown.map((c, i) => `<button class="catbar" data-cat="${c}" style="--b:${BAR[i % BAR.length]}"><span class="ci">${ICON[c] || ''}</span><b>${esc(t('cat.' + c))}</b><small>${visible.filter((p) => p.category === c).length}</small><span class="ar">→</span></button>`).join('')
         + '</div>';
       if (cats.length > 5) html += `<button class="loadmore" data-morecats>${esc(t(showAllCats ? 'fewerCats' : 'loadMore'))}</button>`;
-      const recent = getRecent();
-      if (recent.length) html += `<div class="sec-head"><h3>${esc(t('recent'))}</h3></div><div class="lcards">` + recent.map((id) => lcard(state.poiById.get(id))).join('') + '</div>';
-      for (const c of ['wichtig', 'ambulanz', 'service', 'parken']) {
-        const items = visible.filter((p) => p.category === c);
+      // Bereiche des Klinikums (Stationen, Ambulanzen, Kliniken, …)
+      const AREAS = [['station', ['station']], ['ambulanz', ['ambulanz']], ['klinik', ['klinik']], ['diagnostik', ['diagnostik', 'therapie']], ['service', ['service']]];
+      html += `<h2 class="big-head">${esc(t('areas'))}</h2>`;
+      for (const [key, cs] of AREAS) {
+        const items = visible.filter((p) => cs.includes(p.category));
         if (!items.length) continue;
-        html += `<div class="sec-head"><h3>${esc(t('cat.' + c))}</h3><button class="link" data-showmap="${c}">${esc(t('showOnMap'))}</button></div><div class="lcards">`
+        const title = cs.length > 1 ? t('diagTher') : t('cat.' + key);
+        html += `<div class="sec-head"><h3>${esc(title)}</h3><button class="link" data-showmap="${key}">${esc(t('showOnMap'))}</button></div><div class="lcards">`
           + items.slice(0, 4).map(lcard).join('') + '</div>';
-        if (items.length > 4) html += `<button class="link more-link" data-cat="${c}">${esc(t('allOf', items.length))} ›</button>`;
+        if (items.length > 4) html += `<button class="link more-link" data-cat="${key}">${esc(t('allOf', items.length))} ›</button>`;
       }
+      // Für Besucher
+      const vi = state.site.visitorInfo || {};
+      const L = (o) => (o ? o[state.lang] || o.de : '');
+      html += `<h2 class="big-head">${esc(t('visitorInfo'))}</h2><div class="visit">`;
+      if (vi.hours) html += `<div class="v-row"><span class="v-ic">${ICON.clock}</span><div><small>${esc(t('visitHours'))}</small><b>${esc(L(vi.hours))}</b>${vi.hoursNote ? `<p>${esc(L(vi.hoursNote))}</p>` : ''}</div></div>`;
+      if (state.site.phone) html += `<a class="v-row" href="tel:${esc(state.site.phone.replace(/[^+\d]/g, ''))}"><span class="v-ic">${ICON.phone}</span><div><small>${esc(t('switchboard'))}</small><b>${esc(state.site.phone)}</b></div></a>`;
+      if (state.site.address) html += `<div class="v-row"><span class="v-ic">${ICON.map}</span><div><small>${esc(state.site.fullName || state.site.name)}</small><b>${esc(state.site.address)}</b></div></div>`;
+      html += '<div class="v-btns">'
+        + (visible.some((p) => p.category === 'parken') ? `<button data-cat="parken">${ICON.parken}${esc(t('arrivalParking'))}</button>` : '')
+        + (visible.some((p) => p.category === 'oev') ? `<button data-cat="oev">${ICON.oev}${esc(t('publicTransport'))}</button>` : '')
+        + (state.poiById.has('cafeteria') ? `<button data-poi="cafeteria">${ICON.service}${esc(t('foodDrink'))}</button>` : '')
+        + `</div><p class="v-note">${esc(t('infoNoWarranty'))}</p></div>`;
     }
     box.innerHTML = html;
     box.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => showDetail(b.dataset.poi, true)));
@@ -829,14 +844,26 @@
     u.hash = u.searchParams.toString(); // Kopie im #, falls ?… unterwegs verloren geht
     return u.toString();
   }
-  async function share(toId) {
+  function share(toId) {
     const p = state.poiById.get(toId);
     const url = shareUrl(toId);
-    const data = { title: 'Wegweiser', text: `${nm(p)} – ${state.site.name}`, url };
-    try {
-      if (navigator.share) { await navigator.share(data); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(url); toast(t('linkCopied')); } catch (e) { openQr(url); }
+    const text = t('shareText', nm(p), state.site.fullName || state.site.name);
+    const dlg = $('#share-dialog');
+    $('#share-name').textContent = nm(p);
+    $('#share-wa').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url);
+    $('#share-mail').href = 'mailto:?subject=' + encodeURIComponent(text) + '&body=' + encodeURIComponent(text + '\n\n' + url);
+    $('#share-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(url); } catch (e) {
+        const i = document.createElement('input'); i.value = url; document.body.appendChild(i); i.select();
+        try { document.execCommand('copy'); } catch (e2) { /* egal */ } i.remove();
+      }
+      dlg.close(); toast(t('linkCopied'));
+    };
+    const more = $('#share-more');
+    more.hidden = !navigator.share;
+    more.onclick = async () => { dlg.close(); try { await navigator.share({ title: 'Wegweiser', text, url }); } catch (e) { /* abgebrochen */ } };
+    dlg.querySelectorAll('a').forEach((a) => { a.onclick = () => setTimeout(() => dlg.close(), 50); });
+    dlg.showModal();
   }
   function openQr(url) {
     $('#qr-code').innerHTML = qrSvg(url, 6);
