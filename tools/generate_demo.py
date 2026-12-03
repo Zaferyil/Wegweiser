@@ -448,7 +448,7 @@ main_b = main_e["building"]
 # Eingänge als POI
 poi("haupteingang", {"de": "Haupteingang"}, "wichtig", main_e["x"], main_e["y"], 0, main_e["node"], main_b, demo=False,
     note="OSM: Haupteingang WJ")
-poi("notfall-eingang", {"de": "Notfall-Eingang (lt. OSM)"}, "wichtig", em_e["x"], em_e["y"], 0, em_e["node"], em_e["building"], demo=False,
+poi("notfall-eingang", {"de": "Notfall-Eingang", "en": "Emergency entrance"}, "wichtig", em_e["x"], em_e["y"], 0, em_e["node"], em_e["building"], demo=False,
     note="OSM: emergency_ward_entrance")
 az_e = min((e for e in entrances if e["building"] == "AZ"), key=lambda e: e["y"], default=None)
 if az_e:
