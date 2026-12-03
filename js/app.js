@@ -408,7 +408,7 @@
       }).join('') + '</div><button class="imp-nav next" data-impnav="1" aria-label="›">›</button></div>';
       let last = null;
       try { last = JSON.parse(localStorage.getItem('kw-lastroute') || 'null'); } catch (e) { /* privat */ }
-      if (last && last.site === state.siteId && Date.now() - last.ts < 12 * 3600e3 && state.poiById.has(last.to)) {
+      if (!state.here && last && last.site === state.siteId && Date.now() - last.ts < 12 * 3600e3 && state.poiById.has(last.to)) {
         html += `<button class="resume" data-resume><span class="qi">${ICON.route}</span><span><small>${esc(t('continueRoute'))}</small><b>${esc(nm(state.poiById.get(last.to)))}</b></span>${ICON.arrow}</button>`;
       }
       const cats = CAT_ORDER.filter((c) => visible.some((p) => p.category === c));
