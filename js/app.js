@@ -181,19 +181,19 @@
       map.addLayer({ id: 'campus', type: 'fill', source: 'outdoor', filter: ['==', ['get', 'kind'], 'campus'], paint: { 'fill-color': '#e9f3ea', 'fill-opacity': 0.6 } });
       map.addLayer({ id: 'parking', type: 'fill', source: 'outdoor', filter: ['==', ['get', 'kind'], 'parking'], paint: { 'fill-color': '#d6e4f5', 'fill-outline-color': '#9bb5d6' } });
       map.addLayer({ id: 'paths', type: 'line', source: 'outdoor', filter: ['==', ['get', 'kind'], 'path'], paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.5, 19, 5] } });
-      map.addLayer({ id: 'bld-floor', type: 'fill', source: 'buildings', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 17.4, ['get', 'color'], 18, '#f3f4f6'], 'fill-opacity': 0.9 } });
-      map.addLayer({ id: 'corridors', type: 'fill', source: 'indoor', filter: ['all', ['==', ['get', 'kind'], 'corridor'], lvl], paint: { 'fill-color': '#ffffff', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 17.4, 0, 18, 1] } });
-      map.addLayer({ id: 'rooms-line', type: 'line', source: 'indoor', filter: ['all', ['==', ['get', 'kind'], 'room'], lvl], paint: { 'line-color': '#aeb7c0', 'line-width': 0.6, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 17.4, 0, 18, 1] } });
+      map.addLayer({ id: 'bld-floor', type: 'fill', source: 'buildings', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 17.6, ['get', 'color'], 18, '#f3f4f6'], 'fill-opacity': 0.9 } });
+      map.addLayer({ id: 'corridors', type: 'fill', source: 'indoor', filter: ['all', ['==', ['get', 'kind'], 'corridor'], lvl], paint: { 'fill-color': '#ffffff', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 17.6, 0, 18, 1] } });
+      map.addLayer({ id: 'rooms-line', type: 'line', source: 'indoor', filter: ['all', ['==', ['get', 'kind'], 'room'], lvl], paint: { 'line-color': '#aeb7c0', 'line-width': 0.6, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 17.6, 0, 18, 1] } });
       map.addLayer({ id: 'bld-outline', type: 'line', source: 'buildings', paint: { 'line-color': '#7d8893', 'line-width': 1.2 } });
       // Räume der aktuellen Ebene als neutrale 3D-Blöcke (wie Wände von oben); Räume mit Ziel leicht eingefärbt
       map.addLayer({ id: 'rooms', type: 'fill-extrusion', source: 'indoor', filter: ['all', ['==', ['get', 'kind'], 'room'], lvl], paint: {
         'fill-extrusion-color': ['case', ['has', 'cat'], ['match', ['get', 'cat'], ...Object.entries(CAT_COLOR).map(([k, c]) => [k, mix(c, '#e9ecef', 0.8)]).flat(), '#e9ecef'], '#e9ecef'],
-        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 17.5, 0, 18.1, 3.2], 'fill-extrusion-base': 0,
+        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 17.7, 0, 18.1, 3.2], 'fill-extrusion-base': 0,
         'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } });
       // ganze Bauteile als farbige 3D-Körper (Übersicht); beim Hineinzoomen werden stattdessen die Räume neutral in 3D sichtbar
       map.addLayer({ id: 'bld-3d', type: 'fill-extrusion', source: 'buildings', paint: {
         'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
-        'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 17.4, 0.9, 18, 0], 'fill-extrusion-vertical-gradient': true } });
+        'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 17.7, 0.9, 18, 0], 'fill-extrusion-vertical-gradient': true } });
       map.addLayer({ id: 'route-ext-casing', type: 'line', source: 'route-ext', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8 } });
       map.addLayer({ id: 'route-ext', type: 'line', source: 'route-ext', filter: ['!', ['get', 'estimate']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 5 } });
       map.addLayer({ id: 'route-ext-est', type: 'line', source: 'route-ext', filter: ['get', 'estimate'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#5f6d7c', 'line-width': 4, 'line-dasharray': [1, 1.8] } });
@@ -204,8 +204,8 @@
       map.addLayer({ id: 'vertical-label', type: 'symbol', source: 'indoor', filter: ['all', ['in', ['get', 'kind'], ['literal', ['elevator', 'stairs']]], lvl], minzoom: 17.8, layout: { 'text-field': ['match', ['get', 'kind'], 'elevator', '⇕', '⤴'], 'text-size': 11, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
       map.addLayer({ id: 'entrances', type: 'circle', source: 'indoor', filter: ['==', ['get', 'kind'], 'entrance'], paint: { 'circle-radius': ['case', ['get', 'main'], 6, 4], 'circle-color': ['case', ['get', 'emergency'], '#d1495b', '#2e7d32'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
       map.addLayer({ id: 'poi-dots', type: 'circle', source: 'pois', filter: poiFilter(), paint: { 'circle-radius': ['case', ['==', ['get', 'category'], 'wc'], 4, 6], 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
-      map.addLayer({ id: 'poi-labels', type: 'symbol', source: 'pois', filter: ['all', poiFilter(), ['!=', ['get', 'category'], 'wc']], minzoom: 17.6, layout: {
-        'text-field': ['get', 'label'], 'text-size': 11.5, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['get', 'rank'] },
+      map.addLayer({ id: 'poi-labels', type: 'symbol', source: 'pois', filter: ['all', poiFilter(), ['!=', ['get', 'category'], 'wc']], minzoom: 16.4, layout: {
+        'text-field': ['get', 'label'], 'text-size': ['interpolate', ['linear'], ['zoom'], 16.4, 10, 17.2, 11, 18.5, 12.5], 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['get', 'rank'] },
         paint: { 'text-color': '#263238', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
       map.addLayer({ id: 'bld-label-bg', type: 'circle', source: 'blabels', maxzoom: 18.2, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 9, 17, 13], 'circle-color': '#ffffff', 'circle-stroke-color': '#7d8893', 'circle-stroke-width': 1, 'circle-pitch-alignment': 'viewport' } });
       map.addLayer({ id: 'bld-labels', type: 'symbol', source: 'blabels', maxzoom: 18.2, layout: { 'text-field': ['get', 'label'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10, 17, 13], 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#263238' } });
