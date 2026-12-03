@@ -1,7 +1,7 @@
 /* Wegweiser – Service Worker (WebApp / Offline)
  * Bei jeder Änderung an App-Dateien VERSION erhöhen, damit installierte Apps aktualisiert werden.
  */
-const VERSION = 'kw-2026-12-03-30';
+const VERSION = 'kw-2026-12-03-31';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';     // Standortdaten (network-first, offline aus Cache)
 const MAP = 'map-v1';       // Hintergrundkarte (Kacheln, Schriften) – stale-while-revalidate
@@ -9,7 +9,7 @@ const MAP_MAX = 3000;
 
 const SHELL_FILES = [
   './', './index.html', './manifest.webmanifest',
-  './css/app.css', './js/app.js', './js/router.js', './js/i18n.js', './js/pwa.js', './js/basemap.js',
+  './css/app.css', './js/app.js', './js/router.js', './js/pdr.js', './js/i18n.js', './js/pwa.js', './js/basemap.js',
   './vendor/maplibre-gl.js', './vendor/maplibre-gl.css', './vendor/qrcode.js', './vendor/glyphs.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];

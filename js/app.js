@@ -866,8 +866,7 @@
     document.body.classList.add('following');
     $('#btn-start').firstElementChild.textContent = t('stopNav');
     if (innerWidth < 760) document.body.classList.add('sheet-collapsed');
-    state.guide.i = 0;
-    showGuide();
+    startGuide();
     // GPS-Punkt nur zeigen, wenn man wirklich vor Ort ist (nahe der Route) – sonst nicht wegspringen
     if (navigator.geolocation) {
       let warned = false;
@@ -888,34 +887,121 @@
     const k = Math.PI / 180, x = (b[0] - a[0]) * k * Math.cos(((a[1] + b[1]) / 2) * k), y = (b[1] - a[1]) * k;
     return Math.sqrt(x * x + y * y) * 6371000;
   }
-  function showGuide() {
+  // ---- Schritt-für-Schritt-Führung, optional automatisch über Bewegungssensoren (Prototyp)
+  let estMarker = null;
+  const isVert = (st) => st && (st.icon === '⇕' || st.icon === '⤴');
+  const isTurn = (st) => st && (st.icon === '↰' || st.icon === '↱');
+  function startGuide() {
+    const g = state.guide; if (!g || !g.steps.length) return;
+    // Meter entlang der Route je Wegpunkt (Aufzug/Treppe = 0 m)
+    g.cum = [0];
+    for (let k = 1; k < g.path.length; k++) {
+      const v = g.path[k].via === 'elevator' || g.path[k].via === 'stairs';
+      g.cum.push(g.cum[k - 1] + (v ? 0 : distM(g.path[k - 1].node.c, g.path[k].node.c)));
+    }
+    g.i = 0; g.s = 0; g.n = 0; g.wait = false; g.auto = false; g.done = false;
+    g.stepLen = +(localStorage.getItem('kw-steplen') || 0.7);
+    renderGuide(true);
+    const sim = params.has('pdrsim');
+    if (sim) { setAuto(true, true); return; }
+    // Erlaubnis muss direkt im Tipp auf „Start“ angefragt werden (iPhone)
+    KWPdr.requestPermission().then((ok) => (ok ? KWPdr.probe(1500) : false)).then((ok) => {
+      if (!document.body.classList.contains('following')) return;
+      if (ok) setAuto(true); else { toast(t('pdrUnavailable')); renderGuide(); }
+    });
+  }
+  const sAt = (i) => state.guide.cum[state.guide.steps[i].index];
+  function setAuto(on, sim) {
+    const g = state.guide; g.auto = on;
+    if (on) KWPdr.start({ step: onPdrStep, turn: onPdrTurn }, { sim: sim || params.has('pdrsim') });
+    else KWPdr.stop();
+    renderGuide();
+  }
+  function onPdrStep() {
+    const g = state.guide; if (!g || g.wait || g.done) return;
+    g.n++; g.s += g.stepLen;
+    const nx = g.steps[g.i + 1];
+    if (nx) {
+      const sn = sAt(g.i + 1);
+      if (isVert(nx)) { if (g.s >= sn - 1) { g.s = sn; g.i++; g.wait = true; } }
+      else if (isTurn(nx)) {
+        if (params.has('pdrsim') && g.s >= sn + 0.5) onPdrTurn(60);
+        else if (g.s >= sn + 5) { g.i++; } // keine Drehung erkannt: trotzdem weiter, damit nichts hängen bleibt
+      } else if (g.s >= sn - (g.i + 1 === g.steps.length - 1 ? 2 : 0)) { g.i++; }
+      if (g.i === g.steps.length - 1) g.done = true;
+    }
+    g.s = Math.min(g.s, g.cum[g.cum.length - 1]);
+    renderGuide();
+  }
+  function onPdrTurn() {
+    const g = state.guide; if (!g || g.wait || g.done) return;
+    const nx = g.steps[g.i + 1];
+    if (isTurn(nx) && Math.abs(g.s - sAt(g.i + 1)) < 12) { g.i++; g.s = sAt(g.i); if (g.i === g.steps.length - 1) g.done = true; renderGuide(); }
+  }
+  function posAt(sv) {
+    const g = state.guide;
+    for (let k = 1; k < g.path.length; k++) {
+      if (g.cum[k] >= sv && g.cum[k] > g.cum[k - 1]) {
+        const a = g.path[k - 1].node, b = g.path[k].node, f = (sv - g.cum[k - 1]) / (g.cum[k] - g.cum[k - 1]);
+        return { c: [a.c[0] + (b.c[0] - a.c[0]) * f, a.c[1] + (b.c[1] - a.c[1]) * f], l: b.l || 0, brg: Math.atan2((b.c[0] - a.c[0]) * Math.cos(a.c[1] * Math.PI / 180), b.c[1] - a.c[1]) * 180 / Math.PI };
+      }
+    }
+    const z = g.path[g.path.length - 1].node; return { c: z.c, l: z.l || 0, brg: map.getBearing() };
+  }
+  function renderGuide(fly) {
     const g = state.guide; if (!g || !g.steps.length) return;
     let el = $('#guide');
     if (!el) {
       el = document.createElement('div'); el.id = 'guide'; document.body.appendChild(el);
       el.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
+        const G = state.guide;
         if (b.dataset.g === 'end') { stopFollow(); return; }
-        g.i = Math.max(0, Math.min(g.steps.length - 1, g.i + (+b.dataset.g)));
-        showGuide();
+        if (b.dataset.g === 'auto') { setAuto(!G.auto); return; }
+        if (b.dataset.g === 'len') { G.stepLen = Math.round(Math.max(0.4, Math.min(1, G.stepLen + +b.dataset.d)) * 100) / 100; try { localStorage.setItem('kw-steplen', G.stepLen); } catch (x) { /* privat */ } renderGuide(); return; }
+        if (b.dataset.g === 'floor') { G.wait = false; renderGuide(true); return; }
+        G.i = Math.max(0, Math.min(G.steps.length - 1, G.i + (+b.dataset.g)));
+        G.s = sAt(G.i); G.wait = isVert(G.steps[G.i]) && G.auto; G.done = G.i === G.steps.length - 1;
+        renderGuide(true);
       });
     }
-    const st = g.steps[g.i], last = g.i === g.steps.length - 1;
+    const st = g.steps[g.i], last = g.i === g.steps.length - 1, nx = g.steps[g.i + 1];
+    const rest = nx ? Math.max(0, Math.round(sAt(g.i + 1) - g.s)) : 0;
+    const lvl = st.level !== '' && st.level != null ? `<em>${esc(levelShort(st.level))}</em>` : '';
+    let hint = '';
+    if (g.auto && nx && !g.wait && !g.done) hint = `<p class="g-hint">${rest <= 8 ? `<b>${esc(t('inMeters', rest))}:</b> ${esc(nx.text)}` : esc(t('nextIn', rest))}</p>`;
+    const action = g.wait
+      ? `<button data-g="floor" class="g-next g-floor">${esc(t('reachedFloor', levelName(+st.level)))}</button>`
+      : `<button data-g="-1" ${g.i === 0 ? 'disabled' : ''}>‹ ${esc(t('prevStep'))}</button><button data-g="1" class="g-next" ${last ? 'disabled' : ''}>${esc(t(last ? 'arrived' : 'nextStep'))} ›</button>`;
     el.hidden = false;
-    el.innerHTML = `<div class="g-top"><small>${esc(t('stepOf', g.i + 1, g.steps.length))}</small><button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>
-      <div class="g-main"><span class="g-ic">${st.icon}</span><b>${esc(st.text)}</b>${st.level !== '' && st.level != null ? `<em>${esc(levelShort(st.level))}</em>` : ''}</div>
-      <div class="g-btns"><button data-g="-1" ${g.i === 0 ? 'disabled' : ''}>‹ ${esc(t('prevStep'))}</button><button data-g="1" class="g-next" ${last ? 'disabled' : ''}>${esc(t(last ? 'arrived' : 'nextStep'))} ›</button></div>`;
-    if (st.level !== '' && st.level != null) setLevel(+st.level);
-    const n = g.path[st.index].node;
-    const nx = g.path[Math.min(g.path.length - 1, (g.steps[g.i + 1] || st).index)].node;
-    const brg = g.i < g.steps.length - 1 && nx !== n ? Math.atan2((nx.c[0] - n.c[0]) * Math.cos(n.c[1] * Math.PI / 180), nx.c[1] - n.c[1]) * 180 / Math.PI : map.getBearing();
-    map.flyTo({ center: n.c, zoom: 19.3, pitch: 50, bearing: brg, duration: 900, padding: mapPadding() });
+    el.innerHTML = `<div class="g-top"><small>${esc(t('stepOf', g.i + 1, g.steps.length))}</small>
+        <button data-g="auto" class="g-auto${g.auto ? ' on' : ''}">${esc(t(g.auto ? 'autoOn' : 'autoOff'))}</button>
+        <button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>
+      <div class="g-main"><span class="g-ic">${g.done ? '⚑' : st.icon}</span><b>${esc(st.text)}</b>${lvl}</div>${hint}
+      <div class="g-btns${g.wait ? ' one' : ''}">${action}</div>
+      ${g.auto ? `<div class="g-dbg"><span>👣 ${g.n} · ${Math.round(g.s)} m</span><span>${esc(t('stepLength'))} <button data-g="len" data-d="-0.05">−</button> ${g.stepLen.toFixed(2).replace('.', ',')} m <button data-g="len" data-d="0.05">+</button></span></div>` : ''}`;
+    // Karte: geschätzte Position (Auto) bzw. Anfang des Schritts (manuell)
+    const p = g.auto ? posAt(g.s) : { c: g.path[st.index].node.c, l: g.path[st.index].node.l || 0, brg: null };
+    const lv = g.wait ? +st.level : (st.level !== '' && st.level != null ? +st.level : p.l);
+    if (!g.wait && lv !== state.level) setLevel(lv);
+    if (g.auto) {
+      if (!estMarker) { const d = document.createElement('div'); d.className = 'est-pin'; estMarker = new maplibregl.Marker({ element: d }).setLngLat(p.c).addTo(map); }
+      else estMarker.setLngLat(p.c);
+    } else if (estMarker) { estMarker.remove(); estMarker = null; }
+    let brg = p.brg;
+    if (brg == null) {
+      const n = g.path[st.index].node, nn = g.path[Math.min(g.path.length - 1, (nx || st).index)].node;
+      brg = nx && nn !== n ? Math.atan2((nn.c[0] - n.c[0]) * Math.cos(n.c[1] * Math.PI / 180), nn.c[1] - n.c[1]) * 180 / Math.PI : map.getBearing();
+    }
+    map[fly ? 'flyTo' : 'easeTo']({ center: p.c, zoom: 19.3, pitch: 50, bearing: brg, duration: fly ? 900 : 450, padding: mapPadding() });
   }
   function stopFollow() {
     if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId = null;
     if (meMarker) { meMarker.remove(); meMarker = null; }
     document.body.classList.remove('following');
+    if (window.KWPdr) KWPdr.stop();
+    if (estMarker) { estMarker.remove(); estMarker = null; }
     const ge = document.querySelector('#guide'); if (ge) ge.hidden = true;
     const b = document.querySelector('#btn-start span'); if (b) b.textContent = t('startNav');
   }
