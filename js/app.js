@@ -760,8 +760,11 @@
       // Den Namen, den Google am Ziel anzeigt, kann eine Web-App nicht festlegen – den Zielnamen zeigt unsere App.
       const navPoi = state.poiById.get((state.site.navTargets || {})[r.handover] || r.handover);
       const url = `https://www.google.com/maps/dir/?api=1&destination=${navPoi.coord[1].toFixed(6)},${navPoi.coord[0].toFixed(6)}&travelmode=${tm}`;
-      const w = window.open(url, '_blank', 'noopener');
-      if (!w) location.href = url;
+      // Google Maps in neuem Tab öffnen – die App bleibt im eigenen Tab.
+      // (Mit 'noopener' liefert window.open immer null; deshalb opener danach selbst trennen.)
+      const w = window.open(url, '_blank');
+      if (w) { try { w.opener = null; } catch (e) { /* egal */ } }
+      else location.href = url; // nur wenn der Browser neue Tabs blockiert
       return;
     }
     if (watchId != null) { stopFollow(); return; }
