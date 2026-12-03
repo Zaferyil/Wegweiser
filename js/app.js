@@ -19,7 +19,7 @@
     site: null, pois: [], poiById: new Map(), buildings: new Map(), graph: null,
     level: 0, from: null, to: null, accessible: params.get('acc') === '1' || (params.get('acc') !== '0' && localStorage.getItem('kw-acc') === '1'),
     route: null, kiosk: params.get('kiosk'), is3d: true, view: 'search', cat: null, mapCat: null,
-    mode: ['walk', 'bike', 'car'].includes(params.get('mode')) ? params.get('mode') : 'car', viaParking: params.get('park') !== '0', gps: null,
+    mode: ['walk', 'bike', 'car'].includes(params.get('mode')) ? params.get('mode') : 'car', viaParking: params.get('park') === '1', gps: null,
   };
 
   // ------------------------------------------------------------ i18n
@@ -414,7 +414,7 @@
     box.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => openCategory(null)));
     box.querySelectorAll('[data-resume]').forEach((b) => b.addEventListener('click', () => {
       const last = JSON.parse(localStorage.getItem('kw-lastroute'));
-      state.mode = last.mode || state.mode; state.viaParking = last.park !== false; state.from = '__gps'; state.to = last.to; showRoute();
+      state.mode = last.mode || state.mode; state.viaParking = last.park === true; state.from = '__gps'; state.to = last.to; showRoute();
     }));
     box.querySelectorAll('[data-morecats]').forEach((b) => b.addEventListener('click', () => { showAllCats = !showAllCats; renderResults(); }));
     box.querySelectorAll('[data-mapcat]').forEach((b) => b.addEventListener('click', () => toggleMapCat(state.cat)));
@@ -580,7 +580,7 @@
       if (!state.viaParking) return ['ausstiegszone'];
       return state.accessible ? ['behindertenparkplatz'] : ['tiefgarage-einfahrt', 'parkplatz-24012017'];
     }
-    return ['haupteingang', 'haupteingang-az', 'notfall-eingang'];
+    return ['haupteingang']; // Rad & zu Fuß: immer zum Haupteingang
   }
   async function externalLeg(originKey, coord, mode, h) {
     const key = `${originKey.replace('@', '')}|${mode === 'walk' ? 'foot' : mode}|${h}`;
@@ -696,7 +696,7 @@
     const startName = needLeg ? nm(handover.wf) : (startNode && !state.poiById.has(state.from) ? startLabel : nm(state.poiById.get(state.from) || state.poiById.get(state.site.defaultStart)));
     const steps = [];
     if (leg) {
-      const hp = state.poiById.get(handover.h);
+      const hp = state.poiById.get((state.site.navTargets || {})[handover.h] || handover.h);
       steps.push({ text: `${t(legMode === 'car' ? 'stepCar' : legMode === 'bike' ? 'stepBike' : 'stepFoot', nm(hp))} · ${fmtDist(leg.d)} · ${fmtMin(leg.t)}`, level: '', icon: legMode === 'car' ? '🚗' : legMode === 'bike' ? '🚲' : '🚶', ext: true });
       steps.push({ text: t(legMode === 'car' ? (state.viaParking ? 'stepPark' : 'stepDrop') : legMode === 'bike' ? 'stepBikePark' : 'stepStart', nm(handover.wf)), level: '', icon: legMode === 'car' ? (state.viaParking ? 'P' : '⇣') : '●', index: 0 });
     } else {
@@ -756,11 +756,10 @@
     try { localStorage.setItem('kw-lastroute', JSON.stringify({ site: state.siteId, to: state.to, mode: state.mode, park: state.viaParking, ts: Date.now() })); } catch (e) { /* privat */ }
     if (r.leg && (r.legMode !== 'walk' || r.leg.d > 600)) {
       const tm = { car: 'driving', bike: 'bicycling', walk: 'walking' }[r.legMode];
-      // Ziel als Name + Adresse: mit reinen Koordinaten zeigt Google Maps (v. a. am PC) den nächstgelegenen
-      // fremden Eintrag als Ziel an (z. B. eine Ladestation). Eigene Texte je Übergabepunkt in site.json → navDestinations.
-      const nd = state.site.navDestinations || {};
-      const dest = nd[r.handover] || nd.default || `${state.site.fullName || state.site.name}, ${state.site.address}`;
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=${tm}`;
+      // Google Maps führt genau zum Übergabepunkt (Koordinaten): Haupteingang bzw. Tiefgarage, wenn „Über Parkplatz“ gewählt ist.
+      // Den Namen, den Google am Ziel anzeigt, kann eine Web-App nicht festlegen – den Zielnamen zeigt unsere App.
+      const navPoi = state.poiById.get((state.site.navTargets || {})[r.handover] || r.handover);
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${navPoi.coord[1].toFixed(6)},${navPoi.coord[0].toFixed(6)}&travelmode=${tm}`;
       const w = window.open(url, '_blank', 'noopener');
       if (!w) location.href = url;
       return;
@@ -828,7 +827,7 @@
     u.searchParams.set('site', state.siteId);
     if (state.from) u.searchParams.set('from', state.from);
     if (state.to) u.searchParams.set('to', state.to);
-    if (isExternal(state.from)) { u.searchParams.set('mode', state.mode); if (!state.viaParking) u.searchParams.set('park', '0'); }
+    if (isExternal(state.from)) { u.searchParams.set('mode', state.mode); if (state.viaParking) u.searchParams.set('park', '1'); }
     if (state.accessible) u.searchParams.set('acc', '1');
     if (state.lang !== 'de') u.searchParams.set('lang', state.lang);
     return u.toString();
