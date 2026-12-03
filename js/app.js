@@ -230,12 +230,12 @@
       map.addLayer({ id: 'bld-3d', type: 'fill-extrusion', source: 'buildings', paint: {
         'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
         'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 17.7, 0.9, 18, 0], 'fill-extrusion-vertical-gradient': true } });
-      map.addLayer({ id: 'route-ext-casing', type: 'line', source: 'route-ext', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8 } });
-      map.addLayer({ id: 'route-ext', type: 'line', source: 'route-ext', filter: ['!', ['get', 'estimate']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 5 } });
+      map.addLayer({ id: 'route-ext-casing', type: 'line', source: 'route-ext', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 12 } });
+      map.addLayer({ id: 'route-ext', type: 'line', source: 'route-ext', filter: ['!', ['get', 'estimate']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 7 } });
       map.addLayer({ id: 'route-ext-est', type: 'line', source: 'route-ext', filter: ['get', 'estimate'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#5f6d7c', 'line-width': 4, 'line-dasharray': [1, 1.8] } });
-      map.addLayer({ id: 'route-other', type: 'line', source: 'route', filter: ['!', curLevelRoute()], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 3, 'line-opacity': 0.35, 'line-dasharray': [1, 2] } });
-      map.addLayer({ id: 'route-casing', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 9 } });
-      map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 5 } });
+      map.addLayer({ id: 'route-other', type: 'line', source: 'route', filter: ['!', curLevelRoute()], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 4, 'line-opacity': 0.4, 'line-dasharray': [1, 2] } });
+      map.addLayer({ id: 'route-casing', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 14 } });
+      map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 8 } });
       map.addLayer({ id: 'vertical', type: 'circle', source: 'indoor', filter: ['all', ['in', ['get', 'kind'], ['literal', ['elevator', 'stairs']]], lvl], minzoom: 17.8, paint: { 'circle-radius': 7, 'circle-color': ['match', ['get', 'kind'], 'elevator', '#37474f', '#90a4ae'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
       map.addLayer({ id: 'vertical-label', type: 'symbol', source: 'indoor', filter: ['all', ['in', ['get', 'kind'], ['literal', ['elevator', 'stairs']]], lvl], minzoom: 17.8, layout: { 'text-field': ['match', ['get', 'kind'], 'elevator', '⇕', '⤴'], 'text-size': 11, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
       map.addLayer({ id: 'entrances', type: 'circle', source: 'indoor', filter: ['==', ['get', 'kind'], 'entrance'], paint: { 'circle-radius': ['case', ['get', 'main'], 6, 4], 'circle-color': ['case', ['get', 'emergency'], '#d1495b', '#2e7d32'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
@@ -593,13 +593,14 @@
     $('#d-from').onclick = () => { state.from = p.id; if (!state.to || state.to === p.id) state.to = null; showRoute(); };
     if (p.building) setLevel(p.level);
     if (detailMarker) detailMarker.remove();
-    detailMarker = new maplibregl.Marker({ element: pin('end') }).setLngLat(p.coord).addTo(map);
+    detailMarker = new maplibregl.Marker({ element: pin('end'), anchor: 'bottom' }).setLngLat(p.coord).addTo(map);
     if (fly) map.flyTo({ center: p.coord, zoom: Math.max(map.getZoom(), 18.2), duration: 800, padding: mapPadding() });
   }
 
   function pin(kind) {
     const el = document.createElement('div');
     el.className = 'pin ' + kind;
+    if (kind === 'end') el.innerHTML = '<svg viewBox="0 0 40 52"><path d="M20 50C20 50 37 31 37 18.5A17 17 0 0 0 3 18.5C3 31 20 50 20 50Z" fill="#333" stroke="#fff" stroke-width="3"/><path d="M14 30V9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M15 9.5h12l-3 5 3 5H15z" fill="#e20000" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     return el;
   }
   function mapPadding() {
@@ -631,7 +632,7 @@
     if (detailMarker) { detailMarker.remove(); detailMarker = null; }
     const sc = startCoord || (state.from && state.poiById.has(state.from) ? state.poiById.get(state.from).coord : null);
     if (sc) markers.push(new maplibregl.Marker({ element: pin(isExternal(state.from) ? 'me' : 'start') }).setLngLat(sc).addTo(map));
-    if (state.to && state.poiById.has(state.to)) markers.push(new maplibregl.Marker({ element: pin('end') }).setLngLat(state.poiById.get(state.to).coord).addTo(map));
+    if (state.to && state.poiById.has(state.to)) markers.push(new maplibregl.Marker({ element: pin('end'), anchor: 'bottom' }).setLngLat(state.poiById.get(state.to).coord).addTo(map));
   }
 
   function nearestWc(fromNode) {
@@ -978,14 +979,14 @@
         <button data-g="auto" class="g-auto${g.auto ? ' on' : ''}">${esc(t(g.auto ? 'autoOn' : 'autoOff'))}</button>
         <button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>
       <div class="g-main"><span class="g-ic">${g.done ? '⚑' : st.icon}</span><b>${esc(st.text)}</b>${lvl}</div>${hint}
-      <div class="g-btns${g.wait ? ' one' : ''}">${action}</div>
-      ${g.auto ? `<div class="g-dbg"><span>👣 ${g.n} · ${Math.round(g.s)} m</span><span>${esc(t('stepLength'))} <button data-g="len" data-d="-0.05">−</button> ${g.stepLen.toFixed(2).replace('.', ',')} m <button data-g="len" data-d="0.05">+</button></span></div>` : ''}`;
+      ${g.auto ? `<div class="g-dbg"><span>👣 ${g.n} · ${Math.round(g.s)} m</span><span>${esc(t('stepLength'))} <button data-g="len" data-d="-0.05">−</button> ${g.stepLen.toFixed(2).replace('.', ',')} m <button data-g="len" data-d="0.05">+</button></span></div>` : ''}
+      <div class="g-btns${g.wait ? ' one' : ''}">${action}</div>`;
     // Karte: geschätzte Position (Auto) bzw. Anfang des Schritts (manuell)
     const p = g.auto ? posAt(g.s) : { c: g.path[st.index].node.c, l: g.path[st.index].node.l || 0, brg: null };
     const lv = g.wait ? +st.level : (st.level !== '' && st.level != null ? +st.level : p.l);
     if (!g.wait && lv !== state.level) setLevel(lv);
     if (g.auto) {
-      if (!estMarker) { const d = document.createElement('div'); d.className = 'est-pin'; estMarker = new maplibregl.Marker({ element: d }).setLngLat(p.c).addTo(map); }
+      if (!estMarker) { const d = document.createElement('div'); d.className = 'est-pin'; d.innerHTML = '<i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z" fill="#fff"/></svg></b>'; estMarker = new maplibregl.Marker({ element: d }).setLngLat(p.c).addTo(map); }
       else estMarker.setLngLat(p.c);
     } else if (estMarker) { estMarker.remove(); estMarker = null; }
     let brg = p.brg;
