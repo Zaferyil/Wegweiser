@@ -242,13 +242,13 @@ body.kiosk .card-txt b { font-size: 16px; }
 
 /* ---------- Mobil: Bottom-Sheet ---------- */
 @media (max-width: 760px) {
-  .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 52vh; border-radius: 16px 16px 0 0; transition: height .25s; }
+  .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 42vh; border-radius: 16px 16px 0 0; transition: height .25s; }
   body.sheet-collapsed .panel { height: 86px; }
   body.menu-open .panel { height: 80vh; }
   .sheet-toggle { display: block; position: absolute; top: 5px; left: 50%; margin-left: -22px; width: 44px; height: 5px; border-radius: 3px; background: #cfd6dc; border: 0; padding: 0; }
   .topbar { padding-top: 16px; }
   .levels { top: 12px; right: 10px; }
-  .map-btns { bottom: calc(52vh + 14px); right: 10px; }
+  .map-btns { bottom: calc(42vh + 14px); right: 10px; }
   body.sheet-collapsed .map-btns { bottom: 100px; }
   .kiosk-qr { display: none; }
   .qr-box, .qr-only { display: none; }
@@ -263,7 +263,7 @@ body.kiosk .card-txt b { font-size: 16px; }
   body.view-route .route-card { border: 0; padding: 0 2px; }
   body.view-route.sheet-collapsed .panel { max-height: 120px; }
   body.view-route .map-btns { display: none; }
-  .maplibregl-ctrl-bottom-right { bottom: 52vh; }
+  .maplibregl-ctrl-bottom-right { bottom: 42vh; }
 }
 .kiosk-qr[hidden] { display: none; }
 

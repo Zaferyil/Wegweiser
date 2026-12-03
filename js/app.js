@@ -122,6 +122,18 @@
     }
     const lv = parseInt(params.get('level'), 10);
     if (!Number.isNaN(lv)) setLevel(lv);
+    // Startansicht: ganzer Campus im sichtbaren Kartenbereich (über dem Panel)
+    if (!state.here && !to && !state.kiosk && !params.get('level')) fitCampus(buildings);
+  }
+  function fitCampus(bl) {
+    const cs = []; const walk = (c) => (typeof c[0] === 'number' ? cs.push(c) : c.forEach(walk));
+    bl.features.forEach((f) => walk(f.geometry.coordinates));
+    if (!cs.length) return;
+    const b = new maplibregl.LngLatBounds(cs[0], cs[0]); cs.forEach((c) => b.extend(c));
+    const mobile = innerWidth < 760;
+    const pad = mobile ? { top: 50, bottom: innerHeight * 0.42 + 20, left: 16, right: 56 } : { top: 60, bottom: 60, left: 440, right: 90 };
+    const cam = map.cameraForBounds(b, { padding: pad, bearing: state.site.bearing || 0 });
+    if (cam) map.jumpTo({ ...cam, pitch: 35, bearing: state.site.bearing || 0, zoom: cam.zoom + 0.15 });
   }
 
   // ------------------------------------------------------------ Karte
@@ -576,7 +588,7 @@
   }
   function mapPadding() {
     const mobile = innerWidth < 760;
-    return mobile ? { top: state.view === 'route' ? 140 : 40, bottom: innerHeight * 0.5, left: 20, right: 60 } : { top: 40, bottom: 40, left: 420, right: 80 };
+    return mobile ? { top: state.view === 'route' ? 140 : 40, bottom: innerHeight * (state.view === 'route' ? 0.5 : 0.42), left: 20, right: 60 } : { top: 40, bottom: 40, left: 420, right: 80 };
   }
 
   // ------------------------------------------------------------ Route
