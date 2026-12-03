@@ -349,6 +349,10 @@
       <button class="go" data-go="${esc(p.id)}" title="${esc(t('go'))}" aria-label="${esc(t('go'))}: ${esc(nm(p))}">${ICON.route}</button>
     </div>`;
   }
+  function lcard(p) {
+    const where = p.building ? `${levelShort(p.level)} | ${buildingName(p.building)}` : t('outdoorArea');
+    return `<button class="lcard" data-poi="${esc(p.id)}" style="--c:${CAT_COLOR[p.category]}"><b>${esc(nm(p))}</b><small>${esc(where)}</small></button>`;
+  }
   function quickTile(cls, icon, title, sub, attr) {
     return `<button class="qtile ${cls}" ${attr}><span class="qi">${icon}</span><b>${esc(title)}</b><small>${esc(sub)}</small></button>`;
   }
@@ -383,28 +387,33 @@
         html += poiItem(p);
       }
     } else {
-      // Startseite
-      html += `<div class="sec-head"><h3>${esc(t('quickTitle'))}</h3></div><div class="quick">`
-        + quickTile('q-red', ICON.notfall, t('qEmergency'), t('qEmergencySub'), 'data-quick="notaufnahme"')
-        + quickTile('q-blue', ICON.wc, t('qWc'), t('qWcSub'), 'data-quick="wc"')
-        + quickTile('q-teal', ICON.info, t('qInfo'), t('qInfoSub'), 'data-quick="information"')
-        + quickTile('q-navy', ICON.parken, t('qArrival'), t('qArrivalSub'), 'data-cat="parken"')
-        + '</div>';
+      // Startseite: wichtige Ziele (Chips) · Kategorien (Balken) · Bereiche mit Karten
+      const IMP = [['notaufnahme', 'notfall'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
+      html += '<div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || state.poiById.has(id)).map(([id, ic]) => {
+        const label = id === '__wc' ? t('qWc') : nm(state.poiById.get(id)).split(' / ')[0];
+        return `<button class="imp${id === 'notaufnahme' ? ' urgent' : ''}" ${id === '__wc' || id === 'notaufnahme' ? `data-quick="${id === '__wc' ? 'wc' : id}"` : `data-poi="${esc(id)}"`}>${ICON[ic] || ''}<span>${esc(label)}</span></button>`;
+      }).join('') + '</div>';
       let last = null;
       try { last = JSON.parse(localStorage.getItem('kw-lastroute') || 'null'); } catch (e) { /* privat */ }
       if (last && last.site === state.siteId && Date.now() - last.ts < 12 * 3600e3 && state.poiById.has(last.to)) {
         html += `<button class="resume" data-resume><span class="qi">${ICON.route}</span><span><small>${esc(t('continueRoute'))}</small><b>${esc(nm(state.poiById.get(last.to)))}</b></span>${ICON.arrow}</button>`;
       }
-      const recent = getRecent();
-      if (recent.length) html += `<div class="sec-head"><h3>${esc(t('recent'))}</h3></div>` + recent.map((id) => poiItem(state.poiById.get(id))).join('');
-      const cats = CAT_ORDER.filter((c) => c !== 'wc' && visible.some((p) => p.category === c));
-      const shown = showAllCats ? cats : cats.slice(0, 6);
-      html += `<div class="sec-head"><h3>${esc(t('categories'))}</h3></div><div class="cats">`
-        + shown.map((c) => `<button class="ctile" data-cat="${c}" style="--c:${CAT_COLOR[c]}"><span class="ci">${ICON[c] || ''}</span><span><b>${esc(t('cat.' + c))}</b><small>${esc(t('places', visible.filter((p) => p.category === c).length))}</small></span></button>`).join('')
+      const cats = CAT_ORDER.filter((c) => visible.some((p) => p.category === c));
+      const BAR = ['#e20000', '#575757', '#9c1006', '#333333'];
+      const shown = showAllCats ? cats : cats.slice(0, 5);
+      html += `<div class="sec-head"><h3>${esc(t('categories'))}</h3></div><div class="catbars">`
+        + shown.map((c, i) => `<button class="catbar" data-cat="${c}" style="--b:${BAR[i % BAR.length]}"><span class="ci">${ICON[c] || ''}</span><b>${esc(t('cat.' + c))}</b><small>${visible.filter((p) => p.category === c).length}</small><span class="ar">→</span></button>`).join('')
         + '</div>';
-      if (cats.length > 6) html += `<button class="more" data-morecats>${esc(t(showAllCats ? 'fewerCats' : 'allCats'))} ${showAllCats ? '▴' : '▾'}</button>`;
-      const top = ['haupteingang', 'aufnahme', 'notfall-eingang', 'haupteingang-az'].map((id) => state.poiById.get(id)).filter(Boolean);
-      if (top.length) html += `<div class="sec-head"><h3>${esc(t('mainTargets'))}</h3><button class="link" data-cat="wichtig">${esc(t('allCats').split(' ')[0])} ›</button></div>` + top.map(poiItem).join('');
+      if (cats.length > 5) html += `<button class="loadmore" data-morecats>${esc(t(showAllCats ? 'fewerCats' : 'loadMore'))}</button>`;
+      const recent = getRecent();
+      if (recent.length) html += `<div class="sec-head"><h3>${esc(t('recent'))}</h3></div><div class="lcards">` + recent.map((id) => lcard(state.poiById.get(id))).join('') + '</div>';
+      for (const c of ['wichtig', 'ambulanz', 'service', 'parken']) {
+        const items = visible.filter((p) => p.category === c);
+        if (!items.length) continue;
+        html += `<div class="sec-head"><h3>${esc(t('cat.' + c))}</h3><button class="link" data-showmap="${c}">${esc(t('showOnMap'))}</button></div><div class="lcards">`
+          + items.slice(0, 4).map(lcard).join('') + '</div>';
+        if (items.length > 4) html += `<button class="link more-link" data-cat="${c}">${esc(t('allOf', items.length))} ›</button>`;
+      }
     }
     box.innerHTML = html;
     box.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => showDetail(b.dataset.poi, true)));
@@ -417,6 +426,7 @@
       state.mode = last.mode || state.mode; state.viaParking = last.park === true; state.from = '__gps'; state.to = last.to; showRoute();
     }));
     box.querySelectorAll('[data-morecats]').forEach((b) => b.addEventListener('click', () => { showAllCats = !showAllCats; renderResults(); }));
+    box.querySelectorAll('[data-showmap]').forEach((b) => b.addEventListener('click', () => { openCategory(b.dataset.showmap); if (state.mapCat !== b.dataset.showmap) toggleMapCat(b.dataset.showmap); }));
     box.querySelectorAll('[data-mapcat]').forEach((b) => b.addEventListener('click', () => toggleMapCat(state.cat)));
   }
   function openCategory(c) {
