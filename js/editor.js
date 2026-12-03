@@ -1,4 +1,4 @@
-/* Kepler Wegweiser – Grundriss-Editor
+/* Wegweiser – Grundriss-Editor
  * Ablauf: Plan-Bild laden → ausrichten → Gänge/Aufzüge/Treppen/Eingänge/Ziele zeichnen
  *         → „Im Wegweiser testen“ (Entwurf im Browser) → „Dateien exportieren“ → in sites/<id>/ ablegen.
  */
@@ -8,7 +8,7 @@
   const params = new URLSearchParams(location.search);
   const CATS = ['wichtig', 'ambulanz', 'klinik', 'station', 'diagnostik', 'therapie', 'service', 'verwaltung', 'wc', 'parken', 'oev'];
   const CAT_LABEL = { wichtig: 'Wichtige Ziele', ambulanz: 'Ambulanz', klinik: 'Klinik', station: 'Station', diagnostik: 'Diagnostik', therapie: 'Therapie', service: 'Service', verwaltung: 'Verwaltung / Seminar', wc: 'WC', parken: 'Parken', oev: 'Öffentl. Verkehr' };
-  const KIND_COLOR = { corridor: '#0b6e8a', outdoor: '#8a9aa6', elevator: '#37474f', stairs: '#90a4ae', entrance: '#2e7d32', poi: '#d1495b' };
+  const KIND_COLOR = { corridor: '#e20000', outdoor: '#8a9aa6', elevator: '#37474f', stairs: '#90a4ae', entrance: '#2e7d32', poi: '#d1495b' };
   const HINT = {
     pan: 'Karte frei bewegen.',
     plan: 'Plan-Bild mit der Maus ziehen.',
@@ -87,7 +87,7 @@
       map.addLayer({ id: 'bld-label', type: 'symbol', source: 'bld', layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12 }, paint: { 'text-color': '#7a6a3a', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
       map.addLayer({ id: 'rooms', type: 'line', source: 'indoor', filter: lvl(['==', ['get', 'kind'], 'room']), paint: { 'line-color': '#b0bac3', 'line-width': 0.7 } });
       map.addLayer({ id: 'e-other', type: 'line', source: 'e-other', paint: { 'line-color': '#999', 'line-width': 1, 'line-dasharray': [2, 2] } });
-      map.addLayer({ id: 'e-edges', type: 'line', source: 'e-edges', paint: { 'line-color': ['match', ['get', 't'], 'outdoor', '#8a9aa6', 'steps', '#b07', '#0b6e8a'], 'line-width': 3 } });
+      map.addLayer({ id: 'e-edges', type: 'line', source: 'e-edges', paint: { 'line-color': ['match', ['get', 't'], 'outdoor', '#8a9aa6', 'steps', '#b07', '#e20000'], 'line-width': 3 } });
       map.addLayer({ id: 'e-nodes', type: 'circle', source: 'e-nodes', paint: { 'circle-radius': ['match', ['get', 'k'], 'corridor', 3.5, 'outdoor', 2.5, 6], 'circle-color': ['get', 'color'], 'circle-stroke-color': ['case', ['get', 'chain'], '#ff0', '#fff'], 'circle-stroke-width': ['case', ['get', 'chain'], 3, 1] } });
       map.addLayer({ id: 'e-node-label', type: 'symbol', source: 'e-nodes', filter: ['has', 's'], layout: { 'text-field': ['get', 's'], 'text-size': 10, 'text-offset': [0, 1.2], 'text-font': ['Noto Sans Regular'] } });
       map.addLayer({ id: 'e-pois', type: 'circle', source: 'e-pois', paint: { 'circle-radius': 7, 'circle-color': '#d1495b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });

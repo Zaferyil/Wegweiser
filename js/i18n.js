@@ -1,11 +1,11 @@
-/* Kepler Wegweiser – Texte der Oberfläche (Deutsch, optional Englisch) */
+/* Wegweiser – Texte der Oberfläche (Deutsch, optional Englisch) */
 window.I18N = {
   de: {
     install: 'App', installTitle: 'Wegweiser als App installieren',
     iosStep1: 'Unten in Safari auf „Teilen“ (□↑) tippen.', iosStep2: '„Zum Home-Bildschirm“ wählen.', iosStep3: 'Mit „Hinzufügen“ bestätigen – fertig!',
     installOther: 'Im Browser-Menü (⋮) „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen.',
     updateAvailable: 'Neue Version verfügbar.', updateNow: 'Aktualisieren', offline: 'Offline – gespeicherte Daten werden verwendet.',
-    tagline: 'Digitale Wegführung · Kepler Universitätsklinikum', site: 'Standort', language: 'Sprache', accessibleShort: 'Barrierefreie Routen',
+    tagline: 'Digitale Wegführung im Klinikum', site: 'Standort', language: 'Sprache', accessibleShort: 'Barrierefreie Routen',
     resetView: 'Karte auf Campus zurücksetzen', menuNote: 'Demo-Version. Innenräume schematisch, Lage der Ambulanzen noch nicht bestätigt.',
     quickTitle: 'Schnell ans Ziel', qEmergency: 'Notaufnahme', qEmergencySub: 'Route sofort', qWc: 'Nächstes WC', qWcSub: 'vom Haupteingang', qInfo: 'Information', qInfoSub: 'Portier · Bau B',
     qArrival: 'Anreise & Parken', qArrivalSub: 'Bus, Parkplätze', recent: 'Zuletzt angesehen', allCats: 'Alle Kategorien', fewerCats: 'Weniger anzeigen',
@@ -42,7 +42,7 @@ window.I18N = {
     iosStep1: 'Tap “Share” (□↑) at the bottom of Safari.', iosStep2: 'Choose “Add to Home Screen”.', iosStep3: 'Confirm with “Add” – done!',
     installOther: 'In the browser menu (⋮) choose “Install app” or “Add to Home screen”.',
     updateAvailable: 'New version available.', updateNow: 'Update', offline: 'Offline – using saved data.',
-    tagline: 'Digital wayfinding · Kepler University Hospital', site: 'Site', language: 'Language', accessibleShort: 'Step-free routes',
+    tagline: 'Digital hospital wayfinding', site: 'Site', language: 'Language', accessibleShort: 'Step-free routes',
     resetView: 'Reset map to campus', menuNote: 'Demo version. Interiors are schematic, clinic locations not yet confirmed.',
     quickTitle: 'Quick access', qEmergency: 'Emergency', qEmergencySub: 'Route now', qWc: 'Nearest toilet', qWcSub: 'from main entrance', qInfo: 'Information', qInfoSub: 'Reception · Bldg B',
     qArrival: 'Arrival & parking', qArrivalSub: 'Bus, car parks', recent: 'Recently viewed', allCats: 'All categories', fewerCats: 'Show less',

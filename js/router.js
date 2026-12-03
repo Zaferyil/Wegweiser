@@ -1,4 +1,4 @@
-/* Kepler Wegweiser – Wegeberechnung (Dijkstra) + Wegbeschreibung */
+/* Wegweiser – Wegeberechnung (Dijkstra) + Wegbeschreibung */
 (function () {
   const R = 6371000;
   function meters(a, b) {

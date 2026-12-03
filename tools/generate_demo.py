@@ -647,7 +647,7 @@ dump("pois.json", POIS)
 dump("site.json", {
     "id": "nmc",
     "name": "Neuromed Campus",
-    "fullName": "Kepler Universitätsklinikum – Neuromed Campus",
+    "fullName": "Neuromed Campus Linz",
     "address": "Wagner-Jauregg-Weg 15, 4020 Linz",
     "phone": "+43 5 7680 87-0",
     # Google-Maps-Ziel je Übergabepunkt (Auto ohne Parken: Aussteigen vor dem Haupteingang)

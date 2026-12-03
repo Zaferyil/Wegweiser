@@ -1,4 +1,4 @@
-/* Kepler Wegweiser – Hauptanwendung */
+/* Wegweiser – Hauptanwendung */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -8,7 +8,7 @@
 
   const CAT_ORDER = ['wichtig', 'ambulanz', 'klinik', 'station', 'diagnostik', 'therapie', 'service', 'verwaltung', 'wc', 'parken', 'oev'];
   const CAT_COLOR = {
-    wichtig: '#d1495b', ambulanz: '#00798c', klinik: '#30638e', station: '#6a4c93', diagnostik: '#edae49',
+    wichtig: '#e20000', ambulanz: '#00798c', klinik: '#30638e', station: '#6a4c93', diagnostik: '#edae49',
     therapie: '#3d9970', service: '#8d6e63', verwaltung: '#607d8b', wc: '#4a90d9', parken: '#1565c0', oev: '#2e7d32',
   };
   const BUILDING_COLORS = ['#f6c85f', '#6fb07f', '#5fa8d3', '#e07a7a', '#b68cd9', '#f19c65', '#7cc6b8', '#d4a5a5', '#9fb4d9', '#c3d07a'];
@@ -88,7 +88,7 @@
     state.graph = new KWRouter.Graph(graph);
     $('#demo-banner').hidden = !site.demoIndoor && !state.draft;
     if (state.draft) setTimeout(() => { $('#demo-banner').textContent = 'Vorschau des Editor-Entwurfs (nur in diesem Browser gespeichert).'; }, 0);
-    document.title = `Kepler Wegweiser – ${site.name}`;
+    document.title = `Wegweiser – ${site.name}`;
 
     // Room features bekommen Kategorie + Name für Färbung/Beschriftung
     indoor.features.forEach((f) => {
@@ -195,11 +195,11 @@
         'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
         'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 17.4, 0.9, 18, 0], 'fill-extrusion-vertical-gradient': true } });
       map.addLayer({ id: 'route-ext-casing', type: 'line', source: 'route-ext', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8 } });
-      map.addLayer({ id: 'route-ext', type: 'line', source: 'route-ext', filter: ['!', ['get', 'estimate']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1f6feb', 'line-width': 5 } });
+      map.addLayer({ id: 'route-ext', type: 'line', source: 'route-ext', filter: ['!', ['get', 'estimate']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 5 } });
       map.addLayer({ id: 'route-ext-est', type: 'line', source: 'route-ext', filter: ['get', 'estimate'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#5f6d7c', 'line-width': 4, 'line-dasharray': [1, 1.8] } });
-      map.addLayer({ id: 'route-other', type: 'line', source: 'route', filter: ['!', curLevelRoute()], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1f6feb', 'line-width': 3, 'line-opacity': 0.35, 'line-dasharray': [1, 2] } });
+      map.addLayer({ id: 'route-other', type: 'line', source: 'route', filter: ['!', curLevelRoute()], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 3, 'line-opacity': 0.35, 'line-dasharray': [1, 2] } });
       map.addLayer({ id: 'route-casing', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 9 } });
-      map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1f6feb', 'line-width': 5 } });
+      map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: curLevelRoute(), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e20000', 'line-width': 5 } });
       map.addLayer({ id: 'vertical', type: 'circle', source: 'indoor', filter: ['all', ['in', ['get', 'kind'], ['literal', ['elevator', 'stairs']]], lvl], minzoom: 17.8, paint: { 'circle-radius': 7, 'circle-color': ['match', ['get', 'kind'], 'elevator', '#37474f', '#90a4ae'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
       map.addLayer({ id: 'vertical-label', type: 'symbol', source: 'indoor', filter: ['all', ['in', ['get', 'kind'], ['literal', ['elevator', 'stairs']]], lvl], minzoom: 17.8, layout: { 'text-field': ['match', ['get', 'kind'], 'elevator', '⇕', '⤴'], 'text-size': 11, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
       map.addLayer({ id: 'entrances', type: 'circle', source: 'indoor', filter: ['==', ['get', 'kind'], 'entrance'], paint: { 'circle-radius': ['case', ['get', 'main'], 6, 4], 'circle-color': ['case', ['get', 'emergency'], '#d1495b', '#2e7d32'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
@@ -805,7 +805,7 @@
   async function share(toId) {
     const p = state.poiById.get(toId);
     const url = shareUrl(toId);
-    const data = { title: 'Kepler Wegweiser', text: `${nm(p)} – ${state.site.name}`, url };
+    const data = { title: 'Wegweiser', text: `${nm(p)} – ${state.site.name}`, url };
     try {
       if (navigator.share) { await navigator.share(data); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }

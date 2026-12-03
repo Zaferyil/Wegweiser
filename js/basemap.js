@@ -1,4 +1,4 @@
-/* Kepler Wegweiser – Hintergrundkarte
+/* Wegweiser – Hintergrundkarte
  * Versucht OpenFreeMap (Straßen, Gebäude der Umgebung). Ist das nicht erreichbar (offline, Firewall,
  * eingebettete Vorschau), wird eine schlichte lokale Karte verwendet – die Campusdaten bleiben vollständig.
  * Schriften für Beschriftungen sind in vendor/glyphs.js eingebettet.

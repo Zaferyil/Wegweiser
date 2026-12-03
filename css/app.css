@@ -1,10 +1,14 @@
 :root {
   color-scheme: light;   /* Karte & Formulare immer hell – auch wenn das Gerät im Dunkelmodus ist */
-  --accent: #0b6e8a;
-  --accent-2: #e3f1f5;
-  --text: #1f2a33;
-  --muted: #66737f;
-  --line: #e3e8ec;
+  --accent: #e20000;      /* Hausfarbe Rot */
+  --accent-dark: #b80000;
+  --anthrazit: #575757;
+  --dark: #333333;
+  --grey: #f4f4f4;
+  --accent-2: #fdecec;
+  --text: #2b2b2b;
+  --muted: #6b6b6b;
+  --line: #e2e2e2;
   --radius: 10px;
   --panel-w: 390px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
@@ -81,7 +85,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .qtile .qi { grid-row: span 2; width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.2); display: grid; place-items: center; }
 .qtile b { font-size: 14.5px; line-height: 1.2; }
 .qtile small { font-size: 11.5px; opacity: .85; }
-.q-red { --q: #c62f3b; } .q-blue { --q: #3b7fc4; } .q-teal { --q: #0b6e8a; } .q-navy { --q: #34495e; }
+.q-red { --q: #e20000; } .q-blue { --q: #575757; } .q-teal { --q: #9c1006; } .q-navy { --q: #333333; }
 
 /* Kategorien als Kacheln */
 .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -144,16 +148,16 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* ---------- Route ---------- */
 .route-top { display: flex; gap: 8px; align-items: stretch; margin-bottom: 10px; }
-.rt-back { flex: none; width: 40px; border: 0; border-radius: 10px; background: #1f2a33; color: #fff; display: grid; place-items: center; }
+.rt-back { flex: none; width: 40px; border: 0; border-radius: 10px; background: var(--dark); color: #fff; display: grid; place-items: center; }
 .route-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .rf-row { position: relative; display: flex; align-items: center; min-width: 0; }
 .rf-row .dot { position: absolute; left: 11px; pointer-events: none; }
-.rf-row select { flex: 1; min-width: 0; width: 100%; appearance: none; -webkit-appearance: none; border: 0; border-radius: 10px; padding: 11px 12px 11px 32px; font-size: 15px; font-weight: 600; background: #e6f2f6; color: #0b4f63; }
+.rf-row select { flex: 1; min-width: 0; width: 100%; appearance: none; -webkit-appearance: none; border: 0; border-radius: 10px; padding: 11px 12px 11px 32px; font-size: 15px; font-weight: 600; background: var(--grey); color: var(--dark); }
 .rf-row select:focus { outline: 2px solid var(--accent); }
 .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.dot.start { background: #fff; border: 3px solid #1f6feb; }
-.dot.end { background: #d1495b; }
-.swap { flex: none; width: 40px; border: 0; border-radius: 10px; background: #4a5560; color: #fff; display: grid; place-items: center; }
+.dot.start { background: #fff; border: 3px solid #333333; }
+.dot.end { background: var(--accent); }
+.swap { flex: none; width: 40px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; }
 .swap svg { width: 20px; height: 20px; }
 
 .route-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
@@ -197,30 +201,30 @@ body.following .start-btn svg { display: none; }
 .qr-box p { margin: 4px 0 0; font-size: 13px; color: #45525c; line-height: 1.4; }
 .d-h { margin: 16px 0 4px; font-size: 14px; }
 .d-place { margin: 0; font-size: 14px; color: #45525c; }
-.share-btn { display: inline-flex; align-items: center; gap: 8px; background: #3aa6c4; }
+.share-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--anthrazit); }
 .share-btn svg { width: 19px; height: 19px; }
 .toast { position: fixed; z-index: 50; left: 50%; bottom: 28px; transform: translateX(-50%); background: #1f2a33; color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
 .toast[hidden] { display: none; }
-.resume { width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 14px; padding: 10px 12px; text-align: left; background: linear-gradient(90deg, #0b6e8a, #138fae); color: #fff; }
+.resume { width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 14px; padding: 10px 12px; text-align: left; background: linear-gradient(90deg, #9c1006, #e20000); color: #fff; }
 .resume .qi { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.2); display: grid; place-items: center; flex: none; }
 .resume small { display: block; font-size: 11.5px; opacity: .85; }
 .resume b { font-size: 15px; }
 .resume > svg:last-child { margin-left: auto; }
-.pin.me { width: 18px; height: 18px; border-radius: 50%; transform: none; background: #1f6feb; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(31,111,235,.22), 0 1px 4px rgba(0,0,0,.3); }
+.pin.me { width: 18px; height: 18px; border-radius: 50%; transform: none; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.22), 0 1px 4px rgba(0,0,0,.3); }
 
 /* ---------- Karte: Bedienelemente ---------- */
 .levels { position: absolute; z-index: 4; right: 14px; top: 14px; display: flex; flex-direction: column; background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.15); overflow: hidden; }
 .levels button { border: 0; background: #fff; padding: 10px 12px; font-size: 13px; font-weight: 600; min-width: 58px; border-bottom: 1px solid var(--line); position: relative; }
 .levels button:last-child { border-bottom: 0; }
 .levels button.active { background: var(--accent); color: #fff; }
-.levels button.on-route::after { content: ''; position: absolute; left: 5px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #1f6feb; }
+.levels button.on-route::after { content: ''; position: absolute; left: 5px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #333333; }
 .levels button.active.on-route::after { background: #fff; }
 .map-btns { position: absolute; z-index: 4; right: 14px; bottom: 40px; display: flex; flex-direction: column; gap: 10px; }
 .round { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.18); font-weight: 700; font-size: 15px; }
 
 .pin { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-.pin.end { background: #d1495b; }
-.pin.start { background: #1f6feb; border-radius: 50%; transform: none; width: 18px; height: 18px; }
+.pin.end { background: var(--accent); }
+.pin.start { background: #333333; border-radius: 50%; transform: none; width: 18px; height: 18px; }
 
 .kiosk-qr { position: absolute; z-index: 4; left: calc(var(--panel-w) + 30px); bottom: 24px; background: #fff; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,.15); padding: 12px 16px; display: flex; gap: 14px; align-items: center; max-width: 430px; }
 .kiosk-qr svg { width: 110px; height: 110px; display: block; }
@@ -230,7 +234,7 @@ dialog { border: 0; border-radius: 12px; padding: 20px; text-align: center; max-
 dialog::backdrop { background: rgba(0,0,0,.4); }
 #qr-code svg { width: 240px; height: 240px; }
 #qr-link { width: 100%; font-size: 11px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; }
-.fatal { position: fixed; inset: auto 20px 20px 20px; background: #d1495b; color: #fff; padding: 12px; border-radius: 8px; z-index: 99; }
+.fatal { position: fixed; inset: auto 20px 20px 20px; background: var(--accent); color: #fff; padding: 12px; border-radius: 8px; z-index: 99; }
 
 /* ---------- Kiosk (großer Bildschirm) ---------- */
 body.kiosk { --panel-w: 440px; font-size: 17px; }
@@ -251,7 +255,7 @@ body.kiosk .card-txt b { font-size: 16px; }
   /* Route auf dem Handy: Start/Ziel oben über der Karte, Details unten (wie Navi-Apps) */
   body.view-route .topbar, body.view-route .demo-banner, body.view-route .sheet-toggle { display: none; }
   body.view-route .route-top { position: fixed; z-index: 6; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; margin: 0; filter: drop-shadow(0 3px 10px rgba(0,0,0,.18)); }
-  body.view-route .rf-row select { background: #2fb3cf; color: #fff; font-size: 17px; padding: 13px 12px 13px 34px; }
+  body.view-route .rf-row select { background: var(--anthrazit); color: #fff; font-size: 17px; padding: 13px 12px 13px 34px; }
   body.view-route .rf-row select option { color: var(--text); }
   body.view-route .levels { top: calc(max(10px, env(safe-area-inset-top)) + 112px); }
   body.view-route .panel { height: auto; max-height: 52vh; }
@@ -275,3 +279,24 @@ body.kiosk .card-txt b { font-size: 16px; }
 .install-dialog form { text-align: center; margin-top: 12px; }
 body.standalone .panel { top: max(12px, env(safe-area-inset-top)); }
 @media (max-width: 760px) { body.standalone .panel { padding-bottom: env(safe-area-inset-bottom); } }
+
+/* ---------- Hausfarben: Kacheln und Karten neutral (Anthrazit/Grau), Akzent Rot ---------- */
+.ctile .ci, .cat-title .ci { color: var(--anthrazit); background: var(--grey); }
+.ctile:hover { border-color: var(--accent); background: #fff; }
+.ctile:hover .ci { color: var(--accent); background: var(--accent-2); }
+.lvl { color: var(--dark); background: var(--grey); border-left-color: var(--accent); }
+.card:hover { border-color: var(--accent); }
+.chip svg { color: var(--anthrazit); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.active svg { color: #fff; }
+.map-toggle { border-color: var(--accent); color: var(--accent); }
+.map-toggle.on { background: var(--accent); color: #fff; }
+.sec-head h3, .cat-title h2 { color: var(--dark); }
+.sec-head h3::before { content: ''; display: inline-block; width: 4px; height: 14px; background: var(--accent); border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.btn:hover, .start-btn:hover { background: var(--accent-dark); }
+.btn.secondary:hover { background: #f9d6d6; }
+.route-summary .big { color: var(--accent); }
+.route-summary .dist { color: var(--anthrazit); }
+.modes button { color: var(--anthrazit); }
+.ochip b { background: var(--anthrazit); }
+.dot.start { border-color: var(--dark); }

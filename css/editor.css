@@ -17,10 +17,10 @@ output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 button { font: inherit; cursor: pointer; border: 1px solid #cfd8de; background: #f6f8f9; border-radius: 8px; padding: 7px 8px; text-align: left; }
 button small { color: #66737f; font-size: 11px; }
-button.active { background: #0b6e8a; color: #fff; border-color: #0b6e8a; }
-button.active small { color: #d6eef5; }
+button.active { background: #e20000; color: #fff; border-color: #e20000; }
+button.active small { color: #fde0e0; }
 button.danger { color: #b3261e; border-color: #f0c4c0; background: #fff5f4; }
-button.primary { background: #0b6e8a; color: #fff; border-color: #0b6e8a; }
+button.primary { background: #e20000; color: #fff; border-color: #e20000; }
 button.small { font-size: 12px; padding: 5px 8px; margin-top: 8px; }
 .btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
 .btnrow button { flex: 1; }

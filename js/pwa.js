@@ -1,4 +1,4 @@
-/* Kepler Wegweiser – Installation als WebApp + Update-Hinweis */
+/* Wegweiser – Installation als WebApp + Update-Hinweis */
 (function () {
   'use strict';
   const btn = document.getElementById('btn-install');
