@@ -126,6 +126,16 @@
     state.buildingsGeo = buildings;
     if (!state.here && !to && !state.kiosk && !params.get('level')) fitCampus(buildings);
   }
+  function showHereView() {
+    const hp = state.poiById.get(state.here);
+    if (hp) map.flyTo({ center: hp.coord, zoom: 18.1, pitch: 45, bearing: state.site.bearing || 0, padding: mapPadding(), duration: 800 });
+  }
+  function fitPois(items) {
+    if (!items.length) return fitCampus(state.buildingsGeo, true);
+    const b = new maplibregl.LngLatBounds(items[0].coord, items[0].coord);
+    items.forEach((p) => b.extend(p.coord));
+    map.fitBounds(b, { padding: mapPadding(), maxZoom: 18.3, duration: 800, bearing: state.site.bearing || 0, pitch: state.is3d ? 40 : 0 });
+  }
   function fitCampus(bl, animate) {
     if (!bl) return;
     state.buildingsGeo = bl;
@@ -133,6 +143,7 @@
     bl.features.forEach((f) => walk(f.geometry.coordinates));
     if (!cs.length) return;
     const b = new maplibregl.LngLatBounds(cs[0], cs[0]); cs.forEach((c) => b.extend(c));
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // gespeicherte Ränder früherer Kamerafahrten entfernen
     const mobile = innerWidth < 760;
     const pad = mobile ? { top: 50, bottom: innerHeight * 0.42 + 20, left: 16, right: 56 } : { top: 60, bottom: 60, left: 440, right: 90 };
     const cam = map.cameraForBounds(b, { padding: pad, bearing: state.site.bearing || 0 });
@@ -464,7 +475,7 @@
     box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => routeTo(b.dataset.go)));
     box.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => openCategory(b.dataset.cat)));
     box.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => routeTo(b.dataset.quick === 'wc' ? '__wc' : b.dataset.quick)));
-    box.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => openCategory(null)));
+    box.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { openCategory(null); if (state.here) showHereView(); else fitCampus(state.buildingsGeo, true); }));
     box.querySelectorAll('[data-resume]').forEach((b) => b.addEventListener('click', () => {
       const last = JSON.parse(localStorage.getItem('kw-lastroute'));
       state.mode = last.mode || state.mode; state.viaParking = last.park === true; state.from = '__gps'; state.to = last.to; showRoute();
@@ -997,8 +1008,9 @@
       if (detailMarker) { detailMarker.remove(); detailMarker = null; }
       if (fromRoute) { setRoute(null); markers.forEach((m) => m.remove()); markers = []; }
       // Karte zurück zur Übersicht (bzw. zum „Sie sind hier“-Punkt)
-      if (state.here) { const hp = state.poiById.get(state.here); map.flyTo({ center: hp.coord, zoom: 18.1, pitch: 45, bearing: state.site.bearing || 0, padding: mapPadding(), duration: 800 }); }
-      else if (!state.cat) fitCampus(state.buildingsGeo, true);
+      if (state.cat) fitPois(visiblePois().filter((p) => p.category === state.cat));
+      else if (state.here) showHereView();
+      else fitCampus(state.buildingsGeo, true);
     }));
     $('#route-from').addEventListener('change', (e) => { state.from = e.target.value || null; showRoute(); });
     $('#route-to').addEventListener('change', (e) => { state.to = e.target.value || null; showRoute(); });
