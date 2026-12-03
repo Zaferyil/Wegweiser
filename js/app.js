@@ -112,6 +112,14 @@
     if (from && (state.poiById.has(from) || isExternal(from))) state.from = from;
     // per QR-Code / Link geöffnet: ohne Startpunkt -> „Mein Standort“ (wie in Navi-Apps üblich)
     if (to && (state.poiById.has(to) || to === '__wc')) { state.to = to; state.from = state.from || '__gps'; }
+    // „Sie sind hier“-QR (nur from, ohne Ziel): Standort zeigen, Ziel wählen lassen, Route startet hier zu Fuß
+    if (from && !to && state.poiById.has(from) && !state.kiosk) {
+      state.here = from; state.mode = 'walk'; state.viaParking = false;
+      const hp = state.poiById.get(from);
+      if (hp.building) setLevel(hp.level);
+      map.jumpTo({ center: hp.coord, zoom: 18.1, padding: mapPadding() });
+      renderResults(); showHere();
+    }
     const lv = parseInt(params.get('level'), 10);
     if (!Number.isNaN(lv)) setLevel(lv);
   }
@@ -388,6 +396,10 @@
         html += poiItem(p);
       }
     } else {
+      if (state.here && state.poiById.has(state.here)) {
+        const hp = state.poiById.get(state.here);
+        html += `<div class="here-card"><span class="hc-ic"><i></i></span><div><small>${esc(t('youAreHere'))}</small><b>${esc(nm(hp))}</b><span>${esc(hp.building ? levelShort(hp.level) + ' | ' + buildingName(hp.building) : t('outdoorArea'))}</span><p>${esc(t('hereHint'))}</p></div><button class="hc-x" data-clearhere aria-label="×">×</button></div>`;
+      }
       // Startseite: wichtige Ziele (Chips) · Kategorien (Balken) · Bereiche mit Karten
       const IMP = [['notaufnahme', 'notfall'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
       html += '<div class="imp-wrap"><button class="imp-nav prev" data-impnav="-1" aria-label="‹">‹</button><div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || state.poiById.has(id)).map(([id, ic]) => {
@@ -455,6 +467,7 @@
       window.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) { drag.moved = true; row.style.scrollSnapType = 'none'; } row.scrollLeft = drag.s - dx; });
       window.addEventListener('pointerup', () => { if (drag && drag.moved) { row.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true }); } drag = null; row.style.scrollSnapType = ''; });
     }
+    box.querySelectorAll('[data-clearhere]').forEach((b) => b.addEventListener('click', clearHere));
     box.querySelectorAll('[data-showmap]').forEach((b) => b.addEventListener('click', () => { openCategory(b.dataset.showmap); if (state.mapCat !== b.dataset.showmap) toggleMapCat(b.dataset.showmap); }));
     box.querySelectorAll('[data-mapcat]').forEach((b) => b.addEventListener('click', () => toggleMapCat(state.cat)));
   }
@@ -469,7 +482,8 @@
     if (!id || (id !== '__wc' && !state.poiById.has(id))) return;
     state.to = id;
     // Start: am Info-Bildschirm der Bildschirm, sonst „Mein Standort“ (mit Auto/Rad/zu Fuß)
-    state.from = (state.from && state.from !== id) ? state.from : (state.kiosk || '__gps');
+    state.from = state.here && state.here !== id ? state.here : (state.from && state.from !== id) ? state.from : (state.kiosk || '__gps');
+    if (state.here) state.mode = 'walk';
     if (id !== '__wc') pushRecent(id);
     if (state.to !== id) state.to = id;
     showRoute();
@@ -503,8 +517,20 @@
     ['search', 'detail', 'route'].forEach((x) => { $('#view-' + x).hidden = x !== v; document.body.classList.toggle('view-' + x, x === v); });
     document.body.classList.remove('sheet-collapsed');
     if (v !== 'route') { stopFollow(); setExt(null); }
+    if (typeof showHere === 'function' && map) showHere();
   }
 
+  let hereMarker = null;
+  function showHere() {
+    if (hereMarker) { hereMarker.remove(); hereMarker = null; }
+    if (!state.here || state.view === 'route') return;
+    const el = document.createElement('div'); el.className = 'here-pin';
+    el.innerHTML = `<span>${esc(t('youAreHere'))}</span>`;
+    hereMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(state.poiById.get(state.here).coord).addTo(map);
+  }
+  function clearHere() {
+    state.here = null; state.from = null; showHere(); renderResults();
+  }
   let detailMarker = null;
   function showDetail(id, fly) {
     const p = state.poiById.get(id);
