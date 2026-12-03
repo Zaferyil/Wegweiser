@@ -769,6 +769,7 @@
     }
     steps.push(...ins.steps, { text: t('stepArrive', nm(B)), level: B.building ? B.level : '', icon: '⚑', index: path.length - 1 });
     list.innerHTML = steps.map((st) => `<li data-level="${st.level ?? ''}" data-index="${st.index ?? ''}" ${st.ext ? 'data-ext="1"' : ''}><span class="ic">${st.icon}</span><span>${esc(st.text)}${st.level !== '' && st.level != null ? ` <small>${esc(levelShort(st.level))}</small>` : ''}</span></li>`).join('');
+    state.guide = { steps: steps.filter((st) => !st.ext && st.index != null), path, i: 0 };
     list.querySelectorAll('li').forEach((li) => li.addEventListener('click', () => {
       if (li.dataset.ext) { fitAll(leg.g); return; }
       if (li.dataset.level !== '') setLevel(+li.dataset.level);
@@ -832,28 +833,62 @@
       else location.href = url; // nur wenn der Browser neue Tabs blockiert
       return;
     }
-    if (watchId != null) { stopFollow(); return; }
+    if (watchId != null || document.body.classList.contains('following')) { stopFollow(); return; }
+    // Schritt-für-Schritt-Führung (im Gebäude gibt es kein verlässliches GPS)
     document.body.classList.add('following');
     $('#btn-start').firstElementChild.textContent = t('stopNav');
-    const n = r.path[0].node;
-    setLevel(n.l || 0);
-    map.flyTo({ center: n.c, zoom: 19.2, pitch: 50, duration: 900, padding: mapPadding() });
     if (innerWidth < 760) document.body.classList.add('sheet-collapsed');
+    state.guide.i = 0;
+    showGuide();
+    // GPS-Punkt nur zeigen, wenn man wirklich vor Ort ist (nahe der Route) – sonst nicht wegspringen
     if (navigator.geolocation) {
+      let warned = false;
       watchId = navigator.geolocation.watchPosition((pos) => {
         const c = [pos.coords.longitude, pos.coords.latitude];
+        const near = Math.min(...r.path.map((p) => distM(c, p.node.c))) < 120 && pos.coords.accuracy < 60;
+        if (!near) {
+          if (meMarker) { meMarker.remove(); meMarker = null; }
+          if (!warned) { warned = true; toast(t('gpsFar')); }
+          return;
+        }
         if (!meMarker) meMarker = new maplibregl.Marker({ element: pin('me') }).setLngLat(c).addTo(map);
         else meMarker.setLngLat(c);
-        map.easeTo({ center: c, duration: 500 });
       }, () => {}, { enableHighAccuracy: true, maximumAge: 2000 });
-      toast(t('followOn'));
     }
+  }
+  function distM(a, b) {
+    const k = Math.PI / 180, x = (b[0] - a[0]) * k * Math.cos(((a[1] + b[1]) / 2) * k), y = (b[1] - a[1]) * k;
+    return Math.sqrt(x * x + y * y) * 6371000;
+  }
+  function showGuide() {
+    const g = state.guide; if (!g || !g.steps.length) return;
+    let el = $('#guide');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'guide'; document.body.appendChild(el);
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.g === 'end') { stopFollow(); return; }
+        g.i = Math.max(0, Math.min(g.steps.length - 1, g.i + (+b.dataset.g)));
+        showGuide();
+      });
+    }
+    const st = g.steps[g.i], last = g.i === g.steps.length - 1;
+    el.hidden = false;
+    el.innerHTML = `<div class="g-top"><small>${esc(t('stepOf', g.i + 1, g.steps.length))}</small><button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>
+      <div class="g-main"><span class="g-ic">${st.icon}</span><b>${esc(st.text)}</b>${st.level !== '' && st.level != null ? `<em>${esc(levelShort(st.level))}</em>` : ''}</div>
+      <div class="g-btns"><button data-g="-1" ${g.i === 0 ? 'disabled' : ''}>‹ ${esc(t('prevStep'))}</button><button data-g="1" class="g-next" ${last ? 'disabled' : ''}>${esc(t(last ? 'arrived' : 'nextStep'))} ›</button></div>`;
+    if (st.level !== '' && st.level != null) setLevel(+st.level);
+    const n = g.path[st.index].node;
+    const nx = g.path[Math.min(g.path.length - 1, (g.steps[g.i + 1] || st).index)].node;
+    const brg = g.i < g.steps.length - 1 && nx !== n ? Math.atan2((nx.c[0] - n.c[0]) * Math.cos(n.c[1] * Math.PI / 180), nx.c[1] - n.c[1]) * 180 / Math.PI : map.getBearing();
+    map.flyTo({ center: n.c, zoom: 19.3, pitch: 50, bearing: brg, duration: 900, padding: mapPadding() });
   }
   function stopFollow() {
     if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId = null;
     if (meMarker) { meMarker.remove(); meMarker = null; }
     document.body.classList.remove('following');
+    const ge = document.querySelector('#guide'); if (ge) ge.hidden = true;
     const b = document.querySelector('#btn-start span'); if (b) b.textContent = t('startNav');
   }
 
