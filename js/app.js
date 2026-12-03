@@ -525,7 +525,7 @@
     if (hereMarker) { hereMarker.remove(); hereMarker = null; }
     if (!state.here || state.view === 'route') return;
     const el = document.createElement('div'); el.className = 'here-pin';
-    el.innerHTML = `<span>${esc(t('youAreHere'))}</span>`;
+    el.innerHTML = `<span class="hp-label">${esc(t('youAreHere'))}</span><svg class="hp-icon" viewBox="0 0 40 52" width="40" height="52" aria-hidden="true"><path d="M20 50.5C20 50.5 3 31.5 3 19.5a17 17 0 0 1 34 0c0 12-17 31-17 31z" fill="#1a73e8" stroke="#fff" stroke-width="3"/><circle cx="20" cy="19.5" r="7.5" fill="#fff" stroke="none"/></svg>`;
     hereMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(state.poiById.get(state.here).coord).addTo(map);
   }
   function clearHere() {
