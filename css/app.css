@@ -277,8 +277,11 @@ body.kiosk .card-txt b { font-size: 16px; }
 .install-dialog h3 { text-align: center; margin: 4px 0 10px; }
 .install-dialog ol { padding-left: 20px; line-height: 1.6; }
 .install-dialog form { text-align: center; margin-top: 12px; }
-body.standalone .panel { top: max(12px, env(safe-area-inset-top)); }
-@media (max-width: 760px) { body.standalone .panel { padding-bottom: env(safe-area-inset-bottom); } }
+@media (min-width: 761px) { body.standalone .panel { top: max(12px, env(safe-area-inset-top)); } }
+@media (max-width: 760px) {
+  body.standalone .panel { padding-bottom: env(safe-area-inset-bottom); }
+  body.standalone:not(.view-route) .levels { top: max(12px, calc(env(safe-area-inset-top) + 6px)); }
+}
 
 /* ---------- Hausfarben: Kacheln und Karten neutral (Anthrazit/Grau), Akzent Rot ---------- */
 .ctile .ci, .cat-title .ci { color: var(--anthrazit); background: var(--grey); }
