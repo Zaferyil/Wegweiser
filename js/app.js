@@ -172,7 +172,9 @@
         'text-max-angle': 30, 'symbol-spacing': 280, 'text-padding': 4 }, paint: { 'text-color': '#5a6570', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } });
     }
     // Nachbargebäude nur flach (nicht 3D), damit nur die Klinik als 3D hervorsticht
-    map.addLayer({ id: 'sur-buildings', type: 'fill', source: 'sur', minzoom: 13, filter: k('building'), paint: { 'fill-color': '#e4e6e9', 'fill-outline-color': '#d2d6db' } });
+    // Nachbargebäude unter die Beschriftungen der Hintergrundkarte legen (sonst verdecken sie Ortsnamen)
+    const firstLabel = (map.getStyle().layers.find((l) => l.type === 'symbol' && !l.id.startsWith('sur-')) || {}).id;
+    map.addLayer({ id: 'sur-buildings', type: 'fill', source: 'sur', minzoom: 13, filter: k('building'), paint: { 'fill-color': '#e4e6e9', 'fill-outline-color': '#d2d6db' } }, firstLabel);
   }
 
   async function initMap(buildings, indoor, outdoor, surroundings) {
