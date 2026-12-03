@@ -379,7 +379,7 @@ a.v-row b { color: var(--accent); }
 .hc-ic i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; animation: herepulse 1.6s infinite; }
 .hc-x { position: absolute; top: 8px; right: 8px; border: 0; background: rgba(255,255,255,.12); color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; line-height: 1; }
 .here-pin { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.here-pin .hp-label { background: #fff; color: #1a73e8; font: 700 13px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 999px; box-shadow: 0 1px 6px rgba(0,0,0,.25); white-space: nowrap; margin-bottom: 4px; }
+.here-pin .hp-label { background: #fff; color: #e20000; font: 700 13px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 999px; box-shadow: 0 1px 6px rgba(0,0,0,.25); white-space: nowrap; margin-bottom: 4px; }
 .here-pin .hp-icon { display: block; width: 44px; height: 57px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); animation: herebob 2s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes herebob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes herepulse { 0% { box-shadow: 0 0 0 0 rgba(226,0,0,.55); } 70% { box-shadow: 0 0 0 14px rgba(226,0,0,0); } 100% { box-shadow: 0 0 0 0 rgba(226,0,0,0); } }
