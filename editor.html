@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kepler Wegweiser – Grundriss-Editor</title>
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <div id="map"></div>
+  <aside class="ed">
+    <h1>Grundriss-Editor </h1>
+    <label class="row">Standort <select id="site"></select></label>
+    <label class="row">Ebene <select id="level"></select></label>
+
+    <details open>
+      <summary>1 · Grundriss-Bild</summary>
+      <p class="hint">PNG/JPG des Grundrisses dieser Ebene laden (PDF vorher als Bild exportieren). Dann mit „Plan verschieben“ und den Reglern auf die Gebäude legen.</p>
+      <input type="file" id="plan-file" accept="image/png,image/jpeg,image/webp">
+      <div id="plan-controls" hidden>
+        <label class="row">Breite (m) <input type="range" id="plan-width" min="20" max="700" step="1"><output id="plan-width-o"></output></label>
+        <label class="row">Drehung <input type="range" id="plan-rot" min="-180" max="180" step="0.5"><output id="plan-rot-o"></output></label>
+        <label class="row">Deckkraft <input type="range" id="plan-op" min="0.1" max="1" step="0.05"></label>
+        <label class="row"><input type="checkbox" id="plan-hide-schematic" checked> Demo-Räume ausblenden</label>
+        <button id="plan-remove" class="danger small">Bild entfernen</button>
+      </div>
+    </details>
+
+    <details open>
+      <summary>2 · Zeichnen</summary>
+      <div class="tools" id="tools">
+        <button data-mode="pan" class="active" title="Karte bewegen">✋ Ansicht</button>
+        <button data-mode="plan" title="Plan-Bild verschieben">⤧ Plan verschieben</button>
+        <button data-mode="corridor" title="Gang/Weg zeichnen">╱ Gang / Weg</button>
+        <button data-mode="elevator">⇕ Aufzug</button>
+        <button data-mode="stairs">⤴ Treppe</button>
+        <button data-mode="entrance">⌂ Eingang</button>
+        <button data-mode="poi">◉ Ziel / Raum</button>
+        <button data-mode="delete">✕ Löschen</button>
+      </div>
+      <p class="hint" id="mode-hint"></p>
+      <label class="row"><input type="checkbox" id="snap" checked> Rechtwinklig einrasten (Shift = aus)</label>
+    </details>
+
+    <details>
+      <summary>3 · Demo-Daten ersetzen</summary>
+      <p class="hint">Löscht die schematischen Demo-Gänge, -Räume und -Ziele eines Gebäudes auf dieser Ebene, damit Sie sie neu zeichnen können.</p>
+      <label class="row">Gebäude <select id="clear-building"></select></label>
+      <button id="clear-btn" class="danger">Ebene im Gebäude leeren</button>
+    </details>
+
+    <details open>
+      <summary>4 · Speichern</summary>
+      <div class="btnrow">
+        <button id="preview">▶ Im Wegweiser testen</button>
+        <button id="export">⬇ Dateien exportieren</button>
+      </div>
+      <button id="reset-draft" class="danger small">Entwurf verwerfen</button>
+      <p class="hint" id="status"></p>
+    </details>
+  </aside>
+
+  <dialog id="poi-dialog">
+    <form method="dialog" id="poi-form">
+      <h3>Ziel</h3>
+      <label>Name (Deutsch) <input name="de" required></label>
+      <label>Name Englisch (optional) <input name="en"></label>
+                  <label>Kategorie <select name="category"></select></label>
+      <label>Raum-Nr. <input name="room"></label>
+      <label>Telefon <input name="phone"></label>
+      <label>Öffnungszeiten <input name="opening_hours" placeholder="Mo-Fr 08:00-15:00"></label>
+      <div class="btnrow">
+        <button value="cancel" formnovalidate>Abbrechen</button>
+        <button value="delete" class="danger" id="poi-delete" formnovalidate>Löschen</button>
+        <button value="ok" class="primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/glyphs.js"></script>
+  <script src="js/basemap.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+:root { color-scheme: light; }
+input, select, button { color: #1f2a33; }
+button.active, button.primary { color: #fff; }
+html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2a33; }
+#map { position: absolute; inset: 0 0 0 360px; }
+.ed { position: absolute; top: 0; left: 0; bottom: 0; width: 360px; overflow-y: auto; background: #fff; border-right: 1px solid #dde3e8; padding: 12px 14px 30px; font-size: 13.5px; }
+h1 { font-size: 18px; margin: 0 0 10px; }
+h1 small { display: block; font-size: 12px; font-weight: 400; color: #66737f; }
+details { border-top: 1px solid #e3e8ec; padding: 8px 0; }
+summary { font-weight: 700; cursor: pointer; padding: 4px 0; }
+.row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.row select { flex: 1; }
+.row input[type=range] { flex: 1; }
+output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.hint { color: #66737f; font-size: 12.5px; margin: 6px 0; }
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+button { font: inherit; cursor: pointer; border: 1px solid #cfd8de; background: #f6f8f9; border-radius: 8px; padding: 7px 8px; text-align: left; }
+button small { color: #66737f; font-size: 11px; }
+button.active { background: #0b6e8a; color: #fff; border-color: #0b6e8a; }
+button.active small { color: #d6eef5; }
+button.danger { color: #b3261e; border-color: #f0c4c0; background: #fff5f4; }
+button.primary { background: #0b6e8a; color: #fff; border-color: #0b6e8a; }
+button.small { font-size: 12px; padding: 5px 8px; margin-top: 8px; }
+.btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.btnrow button { flex: 1; }
+dialog { border: 0; border-radius: 12px; padding: 18px; width: 360px; }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog label { display: block; margin: 7px 0; font-size: 13px; }
+dialog input, dialog select { width: 100%; padding: 7px; border: 1px solid #cfd8de; border-radius: 6px; font: inherit; margin-top: 2px; }
+dialog h3 { margin: 0 0 6px; }
+body.mode-corridor #map canvas, body.mode-elevator #map canvas, body.mode-stairs #map canvas, body.mode-entrance #map canvas, body.mode-poi #map canvas, body.mode-delete #map canvas { cursor: crosshair; }
+body.mode-plan #map canvas { cursor: move; }

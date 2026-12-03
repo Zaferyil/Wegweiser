@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kepler Wegweiser – Digitale Wegführung</title>
+  <meta name="description" content="Projekt 02 · Kepler Wegweiser – Digitale Wegführung für die Standorte des Kepler Universitätsklinikums">
+  <meta name="theme-color" content="#0b6e8a">
+  <!-- Öffentliche Adresse der App (für QR-Codes und geteilte Links). Leer = aktuelle Adresse. -->
+  <meta name="kw-public-url" content="https://zaferyil.github.io/Wegweiser/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wegweiser">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="map" aria-label="Karte"></div>
+
+  <aside id="panel" class="panel">
+    <button id="sheet-toggle" class="sheet-toggle" aria-label="Panel"></button>
+    <header class="topbar">
+      <button id="btn-menu" class="icon-btn" aria-label="Menü" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <label class="searchbox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="search" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder">
+        <button id="search-clear" class="clear" hidden aria-label="Suche leeren">×</button>
+      </label>
+      <button id="lang-quick" class="lang-quick" aria-label="Sprache / Language">EN</button>
+    </header>
+
+    <!-- Menü -->
+    <nav id="menu" class="menu" hidden>
+      <div class="brand">
+        <img class="brand-mark" src="icons/icon-192.png" alt="" width="40" height="40">
+        <div><div class="brand-title">Kepler Wegweiser</div><div class="brand-sub" data-i18n="tagline"></div></div>
+      </div>
+      <label class="menu-row"><span data-i18n="site"></span><select id="site-select" class="site-select"></select></label>
+      <div class="menu-row"><span data-i18n="language"></span>
+        <div class="lang" role="group" aria-label="Sprache / Language"><button data-lang="de">Deutsch</button><button data-lang="en">English</button></div>
+      </div>
+      <label class="menu-row switch"><span data-i18n="accessibleShort"></span><input type="checkbox" id="menu-acc"><i></i></label>
+      <button id="btn-install" class="menu-btn" hidden><span aria-hidden="true">⤓</span> <span data-i18n="installTitle"></span></button>
+      <button id="menu-home" class="menu-btn" data-i18n="resetView"></button>
+      <p class="menu-note" data-i18n="menuNote"></p>
+    </nav>
+
+    <div id="update-banner" class="update-banner" hidden><span data-i18n="updateAvailable"></span> <button data-i18n="updateNow"></button></div>
+    <div id="offline-note" class="offline-note" hidden data-i18n="offline"></div>
+    <div id="demo-banner" class="demo-banner" hidden></div>
+
+    <!-- Start / Suche / Kategorie -->
+    <section id="view-search" class="view">
+      <div id="chips" class="chips"></div>
+      <div id="results" class="results"></div>
+    </section>
+
+    <!-- Detail -->
+    <section id="view-detail" class="view" hidden>
+      <button class="back" data-back>‹ <span data-i18n="back"></span></button>
+      <div id="detail"></div>
+    </section>
+
+    <!-- Route -->
+    <section id="view-route" class="view" hidden>
+      <div class="route-top">
+        <button class="rt-back" data-back aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="route-form">
+          <label class="rf-row"><span class="dot start"></span><select id="route-from" aria-label="Start"></select></label>
+          <label class="rf-row"><span class="dot end"></span><select id="route-to" aria-label="Ziel"></select></label>
+        </div>
+        <button id="swap" class="swap" title="Start und Ziel tauschen" aria-label="Start und Ziel tauschen"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 8l4-4 4 4M16 20V5M20 16l-4 4-4-4"/></svg></button>
+      </div>
+      <div class="route-card">
+        <div id="route-summary" class="route-summary"></div>
+        <div class="mode-row">
+          <div id="modes" class="modes" role="radiogroup" aria-label="Verkehrsmittel">
+            <button data-mode="walk" role="radio"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2.5-6.5L15 17v4M9 11l1.5-4 3 .8 2 3.7 2.5 1M10.5 7L7 9.5V13"/></svg></button>
+            <button data-mode="bike" role="radio"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h6l2 7M10 9l3 7h-7M9 6.5h3M15 9l-1.2-3H16"/></svg></button>
+            <button data-mode="car" role="radio"><svg viewBox="0 0 24 24"><path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 12h17M5 16.5h14v2h-2.5M5 16.5v2h2.5"/><circle cx="8" cy="14" r=".5"/><circle cx="16" cy="14" r=".5"/></svg></button>
+          </div>
+          <button id="btn-start" class="btn start-btn"><span data-i18n="startNav"></span> <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+        </div>
+        <div class="opt-chips">
+          <button id="chip-park" class="ochip" aria-pressed="true"><b>P</b> <span data-i18n="viaParking"></span></button>
+          <button id="chip-acc" class="ochip" aria-pressed="false"><span aria-hidden="true">♿</span> <span data-i18n="accessibleChip"></span></button>
+          <button id="btn-share-route" class="ochip share"><svg viewBox="0 0 24 24"><path d="M14 5l6 6-6 6M20 11h-8a7 7 0 0 0-7 7v1"/></svg> <span data-i18n="share"></span></button>
+          <button id="btn-qr" class="ochip qr-only"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2"/></svg> QR</button>
+        </div>
+        <p id="route-note" class="route-note" hidden></p>
+      </div>
+      <ol id="steps" class="steps"></ol>
+    </section>
+  </aside>
+
+  <div id="levels" class="levels" role="group" aria-label="Ebene"></div>
+  <div class="map-btns">
+    <button id="btn-3d" class="round" title="2D/3D">3D</button>
+    <button id="btn-center" class="round" title="Zentrieren">◎</button>
+  </div>
+
+  <div id="kiosk-qr" class="kiosk-qr" hidden>
+    <div id="kiosk-qr-code"></div>
+    <div><strong data-i18n="scanTitle"></strong><p data-i18n="scanText"></p></div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <dialog id="qr-dialog">
+    <div id="qr-code"></div>
+    <p data-i18n="scanText"></p>
+    <input id="qr-link" readonly>
+    <form method="dialog"><button class="btn" data-i18n="close"></button></form>
+  </dialog>
+
+  <dialog id="install-dialog" class="install-dialog">
+    <img src="icons/icon-192.png" alt="" width="64" height="64">
+    <h3 data-i18n="installTitle"></h3>
+    <div data-ios>
+      <ol>
+        <li data-i18n="iosStep1"></li>
+        <li data-i18n="iosStep2"></li>
+        <li data-i18n="iosStep3"></li>
+      </ol>
+    </div>
+    <p data-other data-i18n="installOther"></p>
+    <form method="dialog"><button class="btn" data-i18n="close"></button></form>
+  </dialog>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/glyphs.js"></script>
+  <script src="js/basemap.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>
