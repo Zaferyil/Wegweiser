@@ -892,6 +892,31 @@
   let estMarker = null;
   const isVert = (st) => st && (st.icon === '⇕' || st.icon === '⤴');
   const isTurn = (st) => st && (st.icon === '↰' || st.icon === '↱');
+  // ---- Sprachansage (Sprachausgabe des Handys, kein Internet nötig)
+  const voiceOn = () => { try { return localStorage.getItem('kw-voice') !== '0'; } catch (x) { return true; } };
+  function speak(text) {
+    if (!voiceOn() || !('speechSynthesis' in window) || !text) return;
+    const L = state.lang === 'en' ? 'en' : 'de';
+    const txt = text.replace(/(\d+)\s?m\b/g, L === 'en' ? '$1 metres' : '$1 Meter').replace(/[‹›⚑↑↰↱⇕⤴⌂⇱]/g, '').replace(/\bEG\b/g, L === 'en' ? 'ground floor' : 'Erdgeschoss').replace(/\b(\d)\. OG\b/g, L === 'en' ? 'floor $1' : '$1. Obergeschoss');
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = L === 'en' ? 'en-GB' : 'de-DE';
+      const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(L));
+      if (v) u.voice = v;
+      u.rate = 0.95;
+      speechSynthesis.speak(u);
+    } catch (x) { /* keine Sprachausgabe */ }
+  }
+  function announce(g, st, nx, rest) {
+    const key = g.i + (g.done ? 'd' : '');
+    if (g.spoken !== key) { g.spoken = key; speak(st.text); return; }
+    // Vorankündigung kurz vor dem Abbiegen / der Treppe
+    if (g.auto && nx && !g.wait && !g.done && rest <= 6 && (isTurn(nx) || isVert(nx)) && g.pre !== g.i) {
+      g.pre = g.i; speak(t('sayIn', rest) + ' ' + nx.text);
+    }
+  }
+
   function startGuide() {
     const g = state.guide; if (!g || !g.steps.length) return;
     // Meter entlang der Route je Wegpunkt (Aufzug/Treppe = 0 m)
@@ -900,7 +925,7 @@
       const v = g.path[k].via === 'elevator' || g.path[k].via === 'stairs';
       g.cum.push(g.cum[k - 1] + (v ? 0 : distM(g.path[k - 1].node.c, g.path[k].node.c)));
     }
-    g.i = 0; g.s = 0; g.n = 0; g.wait = false; g.auto = false; g.done = false;
+    g.i = 0; g.s = 0; g.n = 0; g.wait = false; g.auto = false; g.done = false; g.spoken = null; g.pre = null;
     g.stepLen = +(localStorage.getItem('kw-steplen') || 0.7);
     renderGuide(true);
     const sim = params.has('pdrsim');
@@ -959,6 +984,11 @@
         const G = state.guide;
         if (b.dataset.g === 'end') { stopFollow(); return; }
         if (b.dataset.g === 'auto') { setAuto(!G.auto); return; }
+        if (b.dataset.g === 'voice') {
+          const on = !voiceOn(); try { localStorage.setItem('kw-voice', on ? '1' : '0'); } catch (x) { /* privat */ }
+          if (on) { G.spoken = null; } else if ('speechSynthesis' in window) speechSynthesis.cancel();
+          renderGuide(); return;
+        }
         if (b.dataset.g === 'len') { G.stepLen = Math.round(Math.max(0.4, Math.min(1, G.stepLen + +b.dataset.d)) * 100) / 100; try { localStorage.setItem('kw-steplen', G.stepLen); } catch (x) { /* privat */ } renderGuide(); return; }
         if (b.dataset.g === 'floor') { G.wait = false; renderGuide(true); return; }
         G.i = Math.max(0, Math.min(G.steps.length - 1, G.i + (+b.dataset.g)));
@@ -976,11 +1006,13 @@
       : `<button data-g="-1" ${g.i === 0 ? 'disabled' : ''}>‹ ${esc(t('prevStep'))}</button><button data-g="1" class="g-next" ${last ? 'disabled' : ''}>${esc(t(last ? 'arrived' : 'nextStep'))} ›</button>`;
     el.hidden = false;
     el.innerHTML = `<div class="g-top"><small>${esc(t('stepOf', g.i + 1, g.steps.length))}</small>
+        <button data-g="voice" class="g-voice${voiceOn() ? ' on' : ''}" aria-label="${esc(t(voiceOn() ? 'voiceOff' : 'voiceOn'))}" title="${esc(t(voiceOn() ? 'voiceOff' : 'voiceOn'))}">${voiceOn() ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}</button>
         <button data-g="auto" class="g-auto${g.auto ? ' on' : ''}">${esc(t(g.auto ? 'autoOn' : 'autoOff'))}</button>
         <button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>
       <div class="g-main"><span class="g-ic">${g.done ? '⚑' : st.icon}</span><b>${esc(st.text)}</b>${lvl}</div>${hint}
       ${g.auto ? `<div class="g-dbg"><span>👣 ${g.n} · ${Math.round(g.s)} m</span><span>${esc(t('stepLength'))} <button data-g="len" data-d="-0.05">−</button> ${g.stepLen.toFixed(2).replace('.', ',')} m <button data-g="len" data-d="0.05">+</button></span></div>` : ''}
       <div class="g-btns${g.wait ? ' one' : ''}">${action}</div>`;
+    announce(g, st, nx, rest);
     // Karte: geschätzte Position (Auto) bzw. Anfang des Schritts (manuell)
     const p = g.auto ? posAt(g.s) : { c: g.path[st.index].node.c, l: g.path[st.index].node.l || 0, brg: null };
     const lv = g.wait ? +st.level : (st.level !== '' && st.level != null ? +st.level : p.l);
@@ -1002,6 +1034,7 @@
     if (meMarker) { meMarker.remove(); meMarker = null; }
     document.body.classList.remove('following');
     if (window.KWPdr) KWPdr.stop();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (estMarker) { estMarker.remove(); estMarker = null; }
     const ge = document.querySelector('#guide'); if (ge) ge.hidden = true;
     const b = document.querySelector('#btn-start span'); if (b) b.textContent = t('startNav');

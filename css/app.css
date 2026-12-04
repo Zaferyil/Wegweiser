@@ -410,6 +410,9 @@ body.following #toast { bottom: auto; top: calc(16px + env(safe-area-inset-top))
 .g-top small { margin-right: auto; }
 .g-auto { border: 1px solid var(--line); background: #fff; color: var(--anthrazit); border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 12px; }
 .g-auto.on { background: var(--accent-2); border-color: #f3caca; color: var(--accent); }
+.g-voice { border: 1px solid var(--line); background: #fff; color: var(--anthrazit); border-radius: 999px; width: 34px; height: 28px; padding: 0; display: grid; place-items: center; margin-left: auto; }
+.g-voice svg { width: 18px; height: 18px; }
+.g-voice.on { background: var(--accent-2); border-color: #f3caca; color: var(--accent); }
 .g-hint { margin: -4px 0 10px 58px; font-size: 14px; color: var(--anthrazit); }
 .g-hint b { color: var(--accent); }
 .g-btns.one { grid-template-columns: 1fr; }
