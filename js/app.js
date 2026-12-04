@@ -146,7 +146,7 @@
     const b = new maplibregl.LngLatBounds(cs[0], cs[0]); cs.forEach((c) => b.extend(c));
     map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // gespeicherte Ränder früherer Kamerafahrten entfernen
     const mobile = innerWidth < 760;
-    const pad = mobile ? { top: 50, bottom: innerHeight * 0.42 + 20, left: 16, right: 56 } : { top: 60, bottom: 60, left: 440, right: 90 };
+    const pad = mobile ? { top: 50, bottom: Math.min((document.getElementById('panel') || {}).offsetHeight || innerHeight * 0.42, innerHeight * 0.6) + 20, left: 16, right: 56 } : { top: 60, bottom: 60, left: 440, right: 90 };
     const cam = map.cameraForBounds(b, { padding: pad, bearing: state.site.bearing || 0 });
     if (cam) map[animate ? 'flyTo' : 'jumpTo']({ ...cam, pitch: state.is3d ? 35 : 0, bearing: state.site.bearing || 0, zoom: cam.zoom + 0.15, padding: 0, duration: 900 });
   }
@@ -366,7 +366,7 @@
   function renderChips() {
     // Chip-Leiste nur in der Kategorie-Ansicht: schnell zwischen Kategorien wechseln (horizontal scrollbar)
     const box = $('#chips');
-    if (!state.cat) { box.innerHTML = ''; box.hidden = true; return; }
+    if (!state.cat || state.cat.startsWith('__')) { box.innerHTML = ''; box.hidden = true; return; }
     box.hidden = false;
     const cats = CAT_ORDER.filter((c) => state.pois.some((p) => p.category === c));
     box.innerHTML = cats.map((c) => `<button class="chip${state.cat === c ? ' active' : ''}" data-cat="${c}" style="--c:${CAT_COLOR[c]}">${ICON[c] || ''}${esc(t('cat.' + c))}</button>`).join('');
@@ -394,12 +394,43 @@
   function quickTile(cls, icon, title, sub, attr) {
     return `<button class="qtile ${cls}" ${attr}><span class="qi">${icon}</span><b>${esc(title)}</b><small>${esc(sub)}</small></button>`;
   }
+  function visitHtml(visible) {
+      const vi = state.site.visitorInfo || {};
+      const L = (o) => (o ? o[state.lang] || o.de : '');
+      let html = '<div class="visit">';
+      if (vi.hours) html += `<div class="v-row"><span class="v-ic">${ICON.clock}</span><div><small>${esc(t('visitHours'))}</small><b>${esc(L(vi.hours))}</b>${vi.hoursNote ? `<p>${esc(L(vi.hoursNote))}</p>` : ''}</div></div>`;
+      if (state.site.phone) html += `<a class="v-row" href="tel:${esc(state.site.phone.replace(/[^+\d]/g, ''))}"><span class="v-ic">${ICON.phone}</span><div><small>${esc(t('switchboard'))}</small><b>${esc(state.site.phone)}</b></div></a>`;
+      if (state.site.address) html += `<div class="v-row"><span class="v-ic">${ICON.map}</span><div><small>${esc(state.site.fullName || state.site.name)}</small><b>${esc(state.site.address)}</b></div></div>`;
+      html += '<div class="v-btns">'
+        + (visible.some((p) => p.category === 'parken') ? `<button data-cat="parken">${ICON.parken}${esc(t('arrivalParking'))}</button>` : '')
+        + (visible.some((p) => p.category === 'oev') ? `<button data-cat="oev">${ICON.oev}${esc(t('publicTransport'))}</button>` : '')
+        + (state.poiById.has('cafeteria') ? `<button data-poi="cafeteria">${ICON.service}${esc(t('foodDrink'))}</button>` : '')
+        + `</div><p class="v-note">${esc(t('infoNoWarranty'))}</p></div>`;
+    return html;
+  }
+  // Handy: einfache Startseite mit großen Kacheln (gut für ältere Menschen)
+  const isMobile = () => innerWidth < 760;
+  function mobileHome(visible) {
+    const has = (c) => visible.some((p) => p.category === c);
+    const T = [];
+    if (state.poiById.has('information')) T.push(`<button class="mtile" data-poi="information">${ICON.info}<span>${esc(nm(state.poiById.get('information')).split(' / ')[0])}</span></button>`);
+    if (has('wc')) T.push(`<button class="mtile" data-quick="wc">${ICON.wc}<span>${esc(t('qWc'))}</span></button>`);
+    if (state.poiById.has('cafeteria')) T.push(`<button class="mtile" data-poi="cafeteria">${ICON.service}<span>${esc(t('foodDrink'))}</span></button>`);
+    for (const c of ['station', 'ambulanz', 'klinik']) if (has(c)) T.push(`<button class="mtile" data-cat="${c}">${ICON[c]}<span>${esc(t('cat.' + c))}</span></button>`);
+    if (has('parken')) T.push(`<button class="mtile" data-cat="parken">${ICON.parken}<span>${esc(t('cat.parken'))}</span></button>`);
+    T.push(`<button class="mtile" data-cat="__visit">${ICON.clock}<span>${esc(t('visitorInfo'))}</span></button>`);
+    T.push(`<button class="mtile all" data-cat="__all">${ICON.arrow}<span>${esc(t('allTargets'))}</span></button>`);
+    let h = state.poiById.has('notaufnahme') ? `<button class="memerg" data-quick="notaufnahme">${ICON.notfall}<span>${esc(nm(state.poiById.get('notaufnahme')).split(' / ')[0])}</span><i>›</i></button>` : '';
+    return h + `<div class="mtiles">${T.join('')}</div>`;
+  }
   function renderResults() {
     const q = norm($('#search').value.trim());
     $('#search-clear').hidden = !q;
     const visible = visiblePois();
     const box = $('#results');
     let html = '';
+    document.body.classList.toggle('m-home', !q && !state.cat);
+    document.body.classList.toggle('m-list', !!(q || state.cat));
     if (q) {
       const hits = visible.filter((p) => norm(Object.values(p.name).join(' ') + ' ' + t('cat.' + p.category) + ' ' + I18N.de.cat[p.category] + ' ' + I18N.en.cat[p.category] + ' ' + buildingName(p.building) + ' ' + (p.room || '')).includes(q));
       // Treffer im Namen zuerst, dann nach Kategorie
@@ -410,6 +441,15 @@
       html = `<div class="sec-head"><h3>${esc(t('hits', hits.length))}</h3></div>`;
       if (wcs.length) html += `<button class="card wc-near" data-quick="wc"><span class="lvl" style="--c:${CAT_COLOR.wc}">${ICON.wc}</span><span class="card-txt"><b>${esc(t('qWc'))}</b><small>${esc(t('places', wcs.length))}</small></span>${ICON.arrow}</button>`;
       html += list.length || wcs.length ? list.slice(0, 60).map(poiItem).join('') : `<p class="muted empty">${esc(t('noResults'))}</p>`;
+    } else if (state.cat === '__visit' || state.cat === '__all') {
+      const vis = state.cat === '__visit';
+      html = `<div class="cat-head"><button class="back" data-home>‹ ${esc(t('back'))}</button><div class="cat-title"><span class="ci">${vis ? ICON.clock : ICON.arrow}</span><div><h2>${esc(t(vis ? 'visitorInfo' : 'allTargets'))}</h2></div></div></div>`;
+      if (vis) html += visitHtml(visible);
+      else {
+        const cats = CAT_ORDER.filter((c) => visible.some((p) => p.category === c));
+        const BAR = ['#e20000', '#575757', '#9c1006', '#333333'];
+        html += '<div class="catbars">' + cats.map((c, i) => `<button class="catbar" data-cat="${c}" style="--b:${BAR[i % BAR.length]}"><span class="ci">${ICON[c] || ''}</span><b>${esc(t('cat.' + c))}</b><small>${visible.filter((p) => p.category === c).length}</small><span class="ar">→</span></button>`).join('') + '</div>';
+      }
     } else if (state.cat) {
       const items = visible.filter((p) => p.category === state.cat).sort((a, b) => (a.building || 'zz').localeCompare(b.building || 'zz') || a.level - b.level || nm(a).localeCompare(nm(b)));
       html = `<div class="cat-head" style="--c:${CAT_COLOR[state.cat]}">
@@ -429,6 +469,11 @@
         const hp = state.poiById.get(state.here);
         html += `<div class="here-card"><span class="hc-ic"><i></i></span><div><small>${esc(t('youAreHere'))}</small><b>${esc(nm(hp))}</b><span>${esc(hp.building ? levelShort(hp.level) + ' | ' + buildingName(hp.building) : t('outdoorArea'))}</span><p>${esc(t('hereHint'))}</p>${(() => { const lr = lastTrip(); return lr && lr.to !== state.here ? `<button class="hc-go" data-herego="${esc(lr.to)}">${esc(t('continueTo', nm(state.poiById.get(lr.to))))} ›</button>` : ''; })()}</div><button class="hc-x" data-clearhere aria-label="×">×</button></div>`;
       }
+      if (isMobile()) {
+        const lt = !state.here && lastTrip();
+        if (lt) html += `<button class="resume" data-resume><span class="qi">${ICON.route}</span><span><small>${esc(t('continueRoute'))}</small><b>${esc(nm(state.poiById.get(lt.to)))}</b></span>${ICON.arrow}</button>`;
+        html += mobileHome(visible);
+      } else {
       // Startseite: wichtige Ziele (Chips) · Kategorien (Balken) · Bereiche mit Karten
       const IMP = [['notaufnahme', 'notfall'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
       html += '<div class="imp-wrap"><button class="imp-nav prev" data-impnav="-1" aria-label="‹">‹</button><div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || state.poiById.has(id)).map(([id, ic]) => {
@@ -458,18 +503,8 @@
           + items.slice(0, 4).map(lcard).join('') + '</div>';
         if (items.length > 4) html += `<button class="link more-link" data-cat="${key}">${esc(t('allOf', items.length))} ›</button>`;
       }
-      // Für Besucher
-      const vi = state.site.visitorInfo || {};
-      const L = (o) => (o ? o[state.lang] || o.de : '');
-      html += `<h2 class="big-head">${esc(t('visitorInfo'))}</h2><div class="visit">`;
-      if (vi.hours) html += `<div class="v-row"><span class="v-ic">${ICON.clock}</span><div><small>${esc(t('visitHours'))}</small><b>${esc(L(vi.hours))}</b>${vi.hoursNote ? `<p>${esc(L(vi.hoursNote))}</p>` : ''}</div></div>`;
-      if (state.site.phone) html += `<a class="v-row" href="tel:${esc(state.site.phone.replace(/[^+\d]/g, ''))}"><span class="v-ic">${ICON.phone}</span><div><small>${esc(t('switchboard'))}</small><b>${esc(state.site.phone)}</b></div></a>`;
-      if (state.site.address) html += `<div class="v-row"><span class="v-ic">${ICON.map}</span><div><small>${esc(state.site.fullName || state.site.name)}</small><b>${esc(state.site.address)}</b></div></div>`;
-      html += '<div class="v-btns">'
-        + (visible.some((p) => p.category === 'parken') ? `<button data-cat="parken">${ICON.parken}${esc(t('arrivalParking'))}</button>` : '')
-        + (visible.some((p) => p.category === 'oev') ? `<button data-cat="oev">${ICON.oev}${esc(t('publicTransport'))}</button>` : '')
-        + (state.poiById.has('cafeteria') ? `<button data-poi="cafeteria">${ICON.service}${esc(t('foodDrink'))}</button>` : '')
-        + `</div><p class="v-note">${esc(t('infoNoWarranty'))}</p></div>`;
+      html += `<h2 class="big-head">${esc(t('visitorInfo'))}</h2>` + visitHtml(visible);
+      }
     }
     box.innerHTML = html;
     // Ziel gewählt -> direkt die Route mit „Start“ (Details gibt es über die Karte)
@@ -479,7 +514,7 @@
     box.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => routeTo(b.dataset.quick === 'wc' ? '__wc' : b.dataset.quick)));
     box.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { openCategory(null); if (state.here) showHereView(); else fitCampus(state.buildingsGeo, true); }));
     box.querySelectorAll('[data-resume]').forEach((b) => b.addEventListener('click', () => {
-      const last = JSON.parse(localStorage.getItem('kw-lastroute'));
+      const last = lastTrip() || JSON.parse(localStorage.getItem('kw-lastroute'));
       state.mode = last.mode || state.mode; state.viaParking = last.park === true; state.from = '__gps'; state.to = last.to; showRoute();
     }));
     box.querySelectorAll('[data-morecats]').forEach((b) => b.addEventListener('click', () => { showAllCats = !showAllCats; renderResults(); }));
@@ -612,7 +647,8 @@
   }
   function mapPadding() {
     const mobile = innerWidth < 760;
-    return mobile ? { top: state.view === 'route' ? 140 : 40, bottom: innerHeight * (state.view === 'route' ? 0.5 : 0.42), left: 20, right: 60 } : { top: 40, bottom: 40, left: 420, right: 80 };
+    const ph = (document.getElementById('panel') || {}).offsetHeight || innerHeight * 0.42;
+    return mobile ? { top: state.view === 'route' ? 140 : 40, bottom: state.view === 'route' ? innerHeight * 0.5 : Math.min(ph, innerHeight * 0.6), left: 20, right: 60 } : { top: 40, bottom: 40, left: 420, right: 80 };
   }
 
   // ------------------------------------------------------------ Route
@@ -1398,6 +1434,8 @@
     });
     $('#btn-3d').textContent = '2D';
     $('#btn-center').addEventListener('click', () => map.flyTo({ center: state.site.center, zoom: state.site.zoom, bearing: state.site.bearing || 0, pitch: state.is3d ? 45 : 0 }));
+    // Höhe des Bottom-Sheets für Kartenknöpfe merken
+    if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--ph', $('#panel').offsetHeight + 'px')).observe($('#panel'));
     $('#sheet-toggle').addEventListener('click', () => document.body.classList.toggle('sheet-collapsed'));
   }
 
