@@ -598,6 +598,12 @@
     if (fly) map.flyTo({ center: p.coord, zoom: Math.max(map.getZoom(), 18.2), duration: 800, padding: mapPadding() });
   }
 
+  // Eigene Position während der Führung: pulsierender Punkt mit Pfeil in Gehrichtung (Karte ist in Gehrichtung gedreht)
+  function navPin() {
+    const d = document.createElement('div'); d.className = 'est-pin';
+    d.innerHTML = '<i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z" fill="#fff"/></svg></b>';
+    return d;
+  }
   function pin(kind) {
     const el = document.createElement('div');
     el.className = 'pin ' + kind;
@@ -1036,7 +1042,7 @@
     } else od.off = 0;
     if (sp.d <= offLimit) od.s = Math.max(od.s, sp.s);
     const shown = sp.d <= offLimit ? sp.c : c;
-    if (!meMarker) meMarker = new maplibregl.Marker({ element: pin('me') }).setLngLat(shown).addTo(map);
+    if (!meMarker) meMarker = new maplibregl.Marker({ element: navPin() }).setLngLat(shown).addTo(map);
     else meMarker.setLngLat(shown);
     while (od.si < od.steps.length - 1 && od.steps[od.si + 1].at <= od.s + 3) od.si++;
     renderOd();
@@ -1242,7 +1248,7 @@
     const lv = g.wait ? +st.level : (st.level !== '' && st.level != null ? +st.level : p.l);
     if (!g.wait && lv !== state.level) setLevel(lv);
     if (g.auto) {
-      if (!estMarker) { const d = document.createElement('div'); d.className = 'est-pin'; d.innerHTML = '<i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z" fill="#fff"/></svg></b>'; estMarker = new maplibregl.Marker({ element: d }).setLngLat(p.c).addTo(map); }
+      if (!estMarker) { estMarker = new maplibregl.Marker({ element: navPin() }).setLngLat(p.c).addTo(map); }
       else estMarker.setLngLat(p.c);
     } else if (estMarker) { estMarker.remove(); estMarker = null; }
     let brg = p.brg;

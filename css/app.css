@@ -478,3 +478,4 @@ body.big #oguide .g-main b { font-size: 23px; }
 body.big .od-dist { font-size: 28px; }
 body.big #oguide .g-hint { font-size: 17px; }
 body.big #oguide .g-top small { font-size: 14px; }
+body.od-on .levels { display: none; }
