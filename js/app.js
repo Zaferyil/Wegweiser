@@ -894,6 +894,12 @@
   const isTurn = (st) => st && (st.icon === '↰' || st.icon === '↱');
   // ---- Sprachansage (Sprachausgabe des Handys, kein Internet nötig)
   const voiceOn = () => { try { return localStorage.getItem('kw-voice') !== '0'; } catch (x) { return true; } };
+  function setVoice(on) {
+    try { localStorage.setItem('kw-voice', on ? '1' : '0'); } catch (x) { /* privat */ }
+    const c = document.getElementById('chip-voice'); if (c) c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const m = document.getElementById('menu-voice'); if (m) m.checked = on;
+    if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+  }
   function speak(text) {
     if (!voiceOn() || !('speechSynthesis' in window) || !text) return;
     const L = state.lang === 'en' ? 'en' : 'de';
@@ -985,8 +991,8 @@
         if (b.dataset.g === 'end') { stopFollow(); return; }
         if (b.dataset.g === 'auto') { setAuto(!G.auto); return; }
         if (b.dataset.g === 'voice') {
-          const on = !voiceOn(); try { localStorage.setItem('kw-voice', on ? '1' : '0'); } catch (x) { /* privat */ }
-          if (on) { G.spoken = null; } else if ('speechSynthesis' in window) speechSynthesis.cancel();
+          const on = !voiceOn(); setVoice(on);
+          if (on) G.spoken = null;
           renderGuide(); return;
         }
         if (b.dataset.g === 'len') { G.stepLen = Math.round(Math.max(0.4, Math.min(1, G.stepLen + +b.dataset.d)) * 100) / 100; try { localStorage.setItem('kw-steplen', G.stepLen); } catch (x) { /* privat */ } renderGuide(); return; }
@@ -1132,6 +1138,9 @@
     setBig(big0 || params.get('big') === '1');
     $('#big-quick').addEventListener('click', () => { setBig(!document.body.classList.contains('big')); if (state.guide && document.body.classList.contains('following')) renderGuide(); });
     $('#menu-big').addEventListener('change', (e) => setBig(e.target.checked));
+    setVoice(voiceOn());
+    $('#chip-voice').addEventListener('click', () => setVoice(!voiceOn()));
+    $('#menu-voice').addEventListener('change', (e) => setVoice(e.target.checked));
     $('#lang-quick').addEventListener('click', () => document.querySelector(`.lang button[data-lang="${state.lang === 'de' ? 'en' : 'de'}"]`).click());
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
       const fromRoute = state.view === 'route';
