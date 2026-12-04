@@ -426,3 +426,26 @@ body.following #toast { bottom: auto; top: calc(16px + env(safe-area-inset-top))
 .est-pin i + i { animation-delay: .9s; }
 @keyframes estPulse { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3.2); opacity: 0; } }
 .g-dbg { margin: 2px 0 10px !important; }
+
+/* ---- Große Schrift */
+.big-quick { display: inline-flex; align-items: baseline; justify-content: center; gap: 1px; font-size: 17px; color: var(--anthrazit); }
+.big-quick small { font-size: 11px; font-weight: 700; }
+.big-quick[aria-pressed="true"] { background: var(--accent-2); border-color: #f3caca; color: var(--accent); }
+body.big .view > :not(.route-top), body.big .menu, body.big dialog, body.big .toast { zoom: 1.25; }
+body.big .topbar input { font-size: 19px; }
+body.big #guide { width: min(460px, calc(100vw - 12px)); }
+body.big .g-top small { font-size: 14px; }
+body.big .g-auto, body.big .g-end { font-size: 15px; padding: 7px 14px; }
+body.big .g-voice { width: 44px; height: 36px; }
+body.big .g-voice svg { width: 22px; height: 22px; }
+body.big .g-ic { width: 58px; height: 58px; font-size: 28px; }
+body.big .g-main b { font-size: 23px; }
+body.big .g-main em { font-size: 15px; }
+body.big .g-hint { font-size: 18px; margin-left: 70px; }
+body.big .g-btns button { font-size: 20px; padding: 16px 12px; }
+body.big .g-dbg { font-size: 14px; }
+body.big .g-dbg button { width: 32px; height: 30px; font-size: 16px; }
+body.big .g-top { flex-wrap: wrap; row-gap: 4px; }
+body.big .g-top small { flex-basis: 100%; }
+body.big .g-dbg { flex-wrap: wrap; gap: 4px; }
+.g-auto, .g-end { white-space: nowrap; }

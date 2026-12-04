@@ -1121,6 +1121,17 @@
     $('#menu-acc').checked = state.accessible;
     $('#menu-acc').addEventListener('change', (e) => { state.accessible = e.target.checked; try { localStorage.setItem('kw-acc', state.accessible ? '1' : '0'); } catch (x) { /* privat */ } if (state.view === 'route') showRoute(); });
     $('#menu-home').addEventListener('click', () => { setMenu(false); if (state.view === 'route') { setRoute(null); markers.forEach((m) => m.remove()); markers = []; } setView('search'); openCategory(null); fitCampus(state.buildingsGeo, true); });
+    // Große Schrift (für ältere/sehschwache Besucher), wird gemerkt
+    const setBig = (v) => {
+      document.body.classList.toggle('big', v);
+      $('#menu-big').checked = v; $('#big-quick').setAttribute('aria-pressed', v ? 'true' : 'false');
+      $('#big-quick').title = t('bigText'); $('#big-quick').setAttribute('aria-label', t('bigText'));
+      try { localStorage.setItem('kw-big', v ? '1' : '0'); } catch (x) { /* privat */ }
+    };
+    let big0 = false; try { big0 = localStorage.getItem('kw-big') === '1'; } catch (x) { /* privat */ }
+    setBig(big0 || params.get('big') === '1');
+    $('#big-quick').addEventListener('click', () => { setBig(!document.body.classList.contains('big')); if (state.guide && document.body.classList.contains('following')) renderGuide(); });
+    $('#menu-big').addEventListener('change', (e) => setBig(e.target.checked));
     $('#lang-quick').addEventListener('click', () => document.querySelector(`.lang button[data-lang="${state.lang === 'de' ? 'en' : 'de'}"]`).click());
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
       const fromRoute = state.view === 'route';
