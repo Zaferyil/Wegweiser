@@ -685,11 +685,11 @@
     const dest = state.poiById.get(h).coord;
     try {
       const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 6000);
-      const res = await fetch(`https://routing.openstreetmap.de/${PROFILE[mode]}/route/v1/driving/${coord[0]},${coord[1]};${dest[0]},${dest[1]}?overview=full&geometries=geojson`, { signal: ctrl.signal });
+      const res = await fetch(`https://routing.openstreetmap.de/${PROFILE[mode]}/route/v1/driving/${coord[0]},${coord[1]};${dest[0]},${dest[1]}?overview=full&geometries=geojson&steps=true`, { signal: ctrl.signal });
       clearTimeout(tm);
       const j = await res.json();
       const r = j.routes[0];
-      return { d: Math.round(r.distance), t: Math.round(r.duration), g: r.geometry.coordinates, estimate: false };
+      return { d: Math.round(r.distance), t: Math.round(r.duration), g: r.geometry.coordinates, steps: r.legs && r.legs[0] ? r.legs[0].steps : null, estimate: false };
     } catch (e) {
       const d = KWRouter.meters(coord, dest) * 1.35;
       return { d: Math.round(d), t: Math.round(d / SPEED[mode]), g: [coord, dest], estimate: true };
@@ -824,6 +824,7 @@
   function setExternalUi(on) {
     document.body.classList.toggle('route-ext-on', on);
     $('#chip-park').hidden = !(on && state.mode === 'car');
+    $('#chip-google').hidden = !on;
   }
 
   function setRoute(path) {
@@ -846,17 +847,18 @@
 
   // ---- Start: Auto/Rad -> Navigations-App des Handys; zu Fuß -> Mitlaufen auf der Karte
   let watchId = null, meMarker = null;
-  function startNav() {
+  function startNav(opts) {
     const r = state.route;
     if (!r) return;
     try { localStorage.setItem('kw-lastroute', JSON.stringify({ site: state.siteId, to: state.to, mode: state.mode, park: state.viaParking, ts: Date.now() })); } catch (e) { /* privat */ }
-    if (r.leg && (r.legMode !== 'walk' || r.leg.d > 600)) {
+    if (r.leg) {
       const tm = { car: 'driving', bike: 'bicycling', walk: 'walking' }[r.legMode];
       // Google Maps führt genau zum Übergabepunkt (Koordinaten): Haupteingang bzw. Tiefgarage, wenn „Über Parkplatz“ gewählt ist.
       // Den Namen, den Google am Ziel anzeigt, kann eine Web-App nicht festlegen – den Zielnamen zeigt unsere App.
       const navPoi = state.poiById.get((state.site.navTargets || {})[r.handover] || r.handover);
       try { localStorage.setItem('kw-pending', JSON.stringify({ site: state.siteId, to: state.to, h: DRIVE_TO[r.handover] || r.handover, ts: Date.now() })); } catch (e) { /* privat */ }
       const url = `https://www.google.com/maps/dir/?api=1&destination=${navPoi.coord[1].toFixed(6)},${navPoi.coord[0].toFixed(6)}&travelmode=${tm}`;
+      if (!opts || !opts.google) { primeTap(); startOutdoor(r, navPoi, url); return; }
       // Google Maps in neuem Tab öffnen – die App bleibt im eigenen Tab.
       // (Mit 'noopener' liefert window.open immer null; deshalb opener danach selbst trennen.)
       const w = window.open(url, '_blank');
@@ -949,6 +951,160 @@
   }
   function hideArrival() { const el = document.getElementById('arrive-card'); if (el) el.remove(); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.site) setTimeout(checkArrival, 600); });
+
+  // ---- Navigation bis zum Klinikum direkt in der App (OpenStreetMap-Routing, GPS)
+  let od = null; // laufende Außen-Navigation
+  const MAN_IC = { left: '↰', 'slight left': '↖', 'sharp left': '↰', right: '↱', 'slight right': '↗', 'sharp right': '↱', straight: '↑', uturn: '↶' };
+  function manText(st, last) {
+    const m = st.maneuver || {}, mod = m.modifier || 'straight', road = st.name || st.ref || '';
+    const on = (x) => (road ? t('odOn', x, road) : x);
+    if (m.type === 'arrive' || last) return { ic: '⚑', tx: t('odArrive', od ? od.destName : '') };
+    if (m.type === 'depart') return { ic: '↑', tx: road ? t('odDepart', road) : t('odDepart0') };
+    if (m.type === 'roundabout' || m.type === 'rotary' || m.type === 'roundabout turn') return { ic: '⟲', tx: on(m.exit ? t('odRoundExit', m.exit) : t('odRound')) };
+    if (m.type === 'merge' || m.type === 'on ramp') return { ic: MAN_IC[mod] || '↑', tx: on(t('odRamp')) };
+    if (m.type === 'off ramp') return { ic: MAN_IC[mod] || '↗', tx: on(t('odOffRamp')) };
+    if (m.type === 'fork') return { ic: MAN_IC[mod] || '↑', tx: on(t(mod.includes('left') ? 'odKeepL' : 'odKeepR')) };
+    if ((m.type === 'new name' || m.type === 'continue') && (mod === 'straight' || !mod)) return { ic: '↑', tx: on(t('odStraight')) };
+    return { ic: MAN_IC[mod] || '↑', tx: on(t('odTurn.' + mod.replace(' ', '_'))) };
+  }
+  // Meter-Koordinaten relativ zu einem Bezugspunkt
+  function toXY(c, o) { const k = Math.PI / 180; return [(c[0] - o[0]) * k * Math.cos(o[1] * k) * 6371000, (c[1] - o[1]) * k * 6371000]; }
+  function prepGeom(g) { const cum = [0]; for (let i = 1; i < g.length; i++) cum.push(cum[i - 1] + distM(g[i - 1], g[i])); return cum; }
+  function snap(c, from, to) {
+    const g = od.g, cum = od.cum; let best = null;
+    for (let i = 1; i < g.length; i++) {
+      if (cum[i] < from || cum[i - 1] > to) continue;
+      const a = toXY(g[i - 1], c), b = toXY(g[i], c), dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+      const f = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L)), px = a[0] + f * dx, py = a[1] + f * dy, d = Math.hypot(px, py);
+      if (!best || d < best.d) best = { d, s: cum[i - 1] + f * (cum[i] - cum[i - 1]), c: [g[i - 1][0] + f * (g[i][0] - g[i - 1][0]), g[i - 1][1] + f * (g[i][1] - g[i - 1][1])], brg: Math.atan2((g[i][0] - g[i - 1][0]) * Math.cos(g[i][1] * Math.PI / 180), g[i][1] - g[i - 1][1]) * 180 / Math.PI };
+    }
+    return best;
+  }
+  function setOdRoute(leg) {
+    od.g = leg.g; od.cum = prepGeom(leg.g); od.total = od.cum[od.cum.length - 1] || 1; od.t = leg.t;
+    od.steps = (leg.steps || []).map((st, i, arr) => ({ st, ...manText(st, i === arr.length - 1) }));
+    let a = 0; od.steps.forEach((x) => { x.at = a; a += x.st.distance || 0; });
+    const k = od.total / (a || od.total); od.steps.forEach((x) => { x.at *= k; }); // auf Geometrie-Länge skalieren
+    od.s = 0; od.si = 0; od.said = {}; od.off = 0;
+    setExt(leg);
+  }
+  async function fetchOdRoute(c) {
+    const r = await externalLeg('__gps', c, od.mode, od.h);
+    if (!od) return false;
+    if (r && !r.estimate) { setOdRoute(r); return true; }
+    return false;
+  }
+  async function startOutdoor(r, navPoi, gUrl) {
+    stopFollow();
+    od = { mode: r.legMode, h: r.handover, wf: DRIVE_TO[r.handover] || r.handover, to: state.to, dest: state.poiById.get(r.handover).coord, destName: nm(navPoi), gUrl, watch: null, lock: null, last: null, rerouting: false, lastReroute: 0 };
+    document.body.classList.add('following', 'od-on');
+    $('#btn-start').firstElementChild.textContent = t('stopNav');
+    if (innerWidth < 760) document.body.classList.add('sheet-collapsed');
+    setOdRoute(r.leg);
+    renderOd();
+    keepAwake(true);
+    const sim = params.has('gpssim');
+    if (!r.leg.steps && !sim) { const c = await locate(); if (c && od) await fetchOdRoute(c); renderOd(); }
+    if (!od) return;
+    if (sim) {
+      // Test am Computer: Position fährt die Route ab
+      const v = od.mode === 'car' ? 60 : od.mode === 'bike' ? 25 : 12; let sv = 0;
+      od.simTimer = setInterval(() => { sv = Math.min(od.total, sv + v); const p = pointAt(sv); onOdPos({ coords: { longitude: p[0], latitude: p[1], accuracy: 8 } }); }, 1000);
+    } else if (navigator.geolocation) {
+      od.watch = navigator.geolocation.watchPosition(onOdPos, () => {}, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+    }
+  }
+  function pointAt(sv) {
+    const g = od.g, cum = od.cum;
+    for (let i = 1; i < g.length; i++) if (cum[i] >= sv) { const f = (sv - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [g[i - 1][0] + f * (g[i][0] - g[i - 1][0]), g[i - 1][1] + f * (g[i][1] - g[i - 1][1])]; }
+    return g[g.length - 1];
+  }
+  function onOdPos(pos) {
+    if (!od) return;
+    const c = [pos.coords.longitude, pos.coords.latitude], acc = pos.coords.accuracy || 50;
+    // Angekommen am Übergabepunkt (Parkplatz / Eingang)?
+    if (distM(c, od.dest) < Math.max(30, Math.min(60, acc)) || (od.total - od.s < 25 && od.s > 0)) return odArrived();
+    let sp = snap(c, od.s - 60, od.s + 600) || snap(c, -1, Infinity);
+    if (!sp) return;
+    const offLimit = od.mode === 'car' ? 45 : 30;
+    if (sp.d > offLimit && acc < 40) {
+      od.off++;
+      if (od.off >= 2 && !od.rerouting && Date.now() - od.lastReroute > 12000) {
+        od.rerouting = true; od.lastReroute = Date.now(); toast(t('odReroute'));
+        fetchOdRoute(c).then((ok) => { if (od) { od.rerouting = false; if (ok) { speak(t('odReroute')); onOdPos(pos); } } });
+      }
+    } else od.off = 0;
+    if (sp.d <= offLimit) od.s = Math.max(od.s, sp.s);
+    const shown = sp.d <= offLimit ? sp.c : c;
+    if (!meMarker) meMarker = new maplibregl.Marker({ element: pin('me') }).setLngLat(shown).addTo(map);
+    else meMarker.setLngLat(shown);
+    while (od.si < od.steps.length - 1 && od.steps[od.si + 1].at <= od.s + 3) od.si++;
+    renderOd();
+    // Sprachansagen vor dem nächsten Manöver
+    const nx = od.steps[od.si + 1];
+    if (nx && nx.ic !== '↑' && nx.ic !== '⚑') { // „geradeaus weiter“ nur anzeigen, nicht ansagen
+      const rest = nx.at - od.s, far = od.mode === 'car' ? 400 : 80, near = od.mode === 'car' ? 70 : 20;
+      if (rest <= near && !od.said['n' + od.si]) { od.said['n' + od.si] = od.said['f' + od.si] = 1; speak(nx.tx); }
+      else if (rest <= far && rest > near * 1.5 && !od.said['f' + od.si]) { od.said['f' + od.si] = 1; speak(t('sayIn', roundDist(rest)) + ' ' + nx.tx); }
+    }
+    const z = od.mode === 'car' ? 16.6 : 17.6;
+    map.easeTo({ center: shown, zoom: Math.max(z, Math.min(map.getZoom(), 19)), bearing: sp.brg, pitch: 50, duration: 900, padding: mapPadding() });
+  }
+  const roundDist = (m) => (m > 300 ? Math.round(m / 100) * 100 : m > 100 ? Math.round(m / 50) * 50 : Math.max(10, Math.round(m / 10) * 10));
+  function renderOd() {
+    if (!od) return;
+    let el = $('#oguide');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'oguide'; document.body.appendChild(el);
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-o]'); if (!b || !od) return;
+        if (b.dataset.o === 'end') stopFollow();
+        else if (b.dataset.o === 'google') { const u = od.gUrl; const w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (x) { /* egal */ } } else location.href = u; }
+        else if (b.dataset.o === 'voice') { setVoice(!voiceOn()); renderOd(); }
+      });
+    }
+    const cur = od.steps[od.si], nx = od.steps[od.si + 1];
+    const restAll = Math.max(0, od.total - od.s), restT = od.t * restAll / od.total;
+    const main = nx || cur || { ic: '↑', tx: t('odFollow') };
+    const dist = nx ? roundDist(Math.max(0, nx.at - od.s)) : null;
+    const then = od.steps[od.si + 2];
+    el.hidden = false;
+    el.innerHTML = `<div class="g-top"><small>${esc(fmtMin(restT))} · ${esc(fmtDist(restAll))}</small>
+        <button data-o="voice" class="g-voice${voiceOn() ? ' on' : ''}" aria-label="${esc(t(voiceOn() ? 'voiceOff' : 'voiceOn'))}">${voiceOn() ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}</button>
+        <button data-o="google" class="g-auto">Google Maps</button>
+        <button data-o="end" class="g-end">${esc(t('stopNav'))}</button></div>
+      <div class="g-main"><span class="g-ic">${main.ic}</span><b>${dist != null ? `<span class="od-dist">${esc(t('inMeters', dist).replace(' m', ' m'))}</span>` : ''}${esc(main.tx)}</b></div>
+      ${then ? `<p class="g-hint">${esc(t('odThen'))}: ${esc(then.tx)}</p>` : ''}
+      <p class="od-to">${esc(t('odTo', od.destName))} → ${esc(nm(state.poiById.get(od.to)) || '')}</p>`;
+  }
+  function odArrived() {
+    if (!od) return;
+    const wf = od.wf, to = od.to, walk = od.mode === 'walk';
+    stopFollow();
+    setExt(null);
+    try { localStorage.removeItem('kw-pending'); } catch (e) { /* privat */ }
+    if (!state.poiById.has(wf) || !state.poiById.has(to)) return;
+    // zu Fuß direkt weiter ins Gebäude; mit Auto/Rad erst nach dem Aussteigen (Karte mit „Los geht’s“)
+    if (walk) { speak(t('arrivedTitle')); goInside(wf, to); } else showArrival(wf, to);
+  }
+  function stopOutdoor() {
+    if (!od) return;
+    if (od.watch != null && navigator.geolocation) navigator.geolocation.clearWatch(od.watch);
+    if (od.simTimer) clearInterval(od.simTimer);
+    od = null;
+    keepAwake(false);
+    document.body.classList.remove('od-on');
+    const el = document.getElementById('oguide'); if (el) el.hidden = true;
+  }
+  // Bildschirm während der Navigation anlassen
+  let wakeLock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); }
+      else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { /* nicht unterstützt */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (od || document.body.classList.contains('following'))) keepAwake(true); });
 
   // ---- Schritt-für-Schritt-Führung, optional automatisch über Bewegungssensoren (Prototyp)
   let estMarker = null;
@@ -1103,6 +1259,7 @@
     document.body.classList.remove('following');
     if (window.KWPdr) KWPdr.stop();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
+    stopOutdoor();
     if (estMarker) { estMarker.remove(); estMarker = null; }
     const ge = document.querySelector('#guide'); if (ge) ge.hidden = true;
     const b = document.querySelector('#btn-start span'); if (b) b.textContent = t('startNav');
@@ -1202,6 +1359,7 @@
     $('#menu-big').addEventListener('change', (e) => setBig(e.target.checked));
     setVoice(voiceOn());
     $('#chip-voice').addEventListener('click', () => setVoice(!voiceOn()));
+    $('#chip-google').addEventListener('click', () => startNav({ google: true }));
     $('#menu-voice').addEventListener('change', (e) => setVoice(e.target.checked));
     $('#lang-quick').addEventListener('click', () => document.querySelector(`.lang button[data-lang="${state.lang === 'de' ? 'en' : 'de'}"]`).click());
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
@@ -1224,7 +1382,7 @@
     $('#chip-acc').addEventListener('click', () => { setAcc(!state.accessible); showRoute(); });
     $('#chip-park').addEventListener('click', () => { state.viaParking = !state.viaParking; showRoute(); });
     document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; setExternalUi(true); showRoute(); }));
-    $('#btn-start').addEventListener('click', startNav);
+    $('#btn-start').addEventListener('click', () => startNav());
     $('#btn-share-route').addEventListener('click', () => { if (state.to && state.to !== '__wc') share(state.to); });
     $('#btn-qr').addEventListener('click', () => openQr(state.to && state.to !== '__wc' ? shareUrl(state.to) : routeUrl()));
     $('#btn-3d').addEventListener('click', () => {
