@@ -461,3 +461,7 @@ body.big .g-dbg { flex-wrap: wrap; gap: 4px; }
 @media (min-width: 760px) { .arrive-card { left: auto; right: 80px; transform: none; animation: none; } }
 body.big .arrive-card { zoom: 1.2; }
 .hc-go { display: block; margin-top: 10px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; padding: 10px 12px; width: 100%; text-align: left; }
+.detail-actions .d-go { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; padding: 13px; }
+.detail-actions .d-go svg { width: 16px; height: 16px; }
+.card-go { margin-left: auto; flex: none; color: var(--accent); display: grid; place-items: center; }
+.card-go svg { width: 20px; height: 20px; }

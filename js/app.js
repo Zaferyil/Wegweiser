@@ -383,8 +383,8 @@
       <button class="card-main" data-poi="${esc(p.id)}">
         <span class="lvl${lv ? '' : ' out'}">${lv ? esc(lv) : ICON.map}</span>
         <span class="card-txt"><b>${esc(nm(p))}</b><small>${esc(poiSub(p))}${p.demo ? ` <em class="demo-tag">${esc(t('demo'))}</em>` : ''}</small></span>
+        <span class="card-go">${ICON.route}</span>
       </button>
-      <button class="go" data-go="${esc(p.id)}" title="${esc(t('go'))}" aria-label="${esc(t('go'))}: ${esc(nm(p))}">${ICON.route}</button>
     </div>`;
   }
   function lcard(p) {
@@ -472,7 +472,8 @@
         + `</div><p class="v-note">${esc(t('infoNoWarranty'))}</p></div>`;
     }
     box.innerHTML = html;
-    box.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => showDetail(b.dataset.poi, true)));
+    // Ziel gewählt -> direkt die Route mit „Start“ (Details gibt es über die Karte)
+    box.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => routeTo(b.dataset.poi)));
     box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => routeTo(b.dataset.go)));
     box.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => openCategory(b.dataset.cat)));
     box.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => routeTo(b.dataset.quick === 'wc' ? '__wc' : b.dataset.quick)));
@@ -579,8 +580,7 @@
       ${p.demo ? `<p class="demo-note">⚠ ${esc(t('demoHint'))}</p>` : ''}
       <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <div class="detail-actions">
-        <button class="btn" id="d-to">${esc(t('routeHere'))}</button>
-        <button class="btn secondary" id="d-from">${esc(t('routeFrom'))}</button>
+        <button class="btn d-go" id="d-to">${esc(t('navHere'))} <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
       </div>
       <div class="qr-box">
         <div class="qr-img">${qrSvg(shareUrl(p.id), 4)}</div>
@@ -592,7 +592,6 @@
       <button class="btn share-btn" id="d-share">${ICON.share} ${esc(t('share'))}</button>`;
     $('#d-share').onclick = () => share(p.id);
     $('#d-to').onclick = () => routeTo(p.id);
-    $('#d-from').onclick = () => { state.from = p.id; if (!state.to || state.to === p.id) state.to = null; showRoute(); };
     if (p.building) setLevel(p.level);
     if (detailMarker) detailMarker.remove();
     detailMarker = new maplibregl.Marker({ element: pin('end'), anchor: 'bottom' }).setLngLat(p.coord).addTo(map);
