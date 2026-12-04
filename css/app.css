@@ -449,3 +449,15 @@ body.big .g-top { flex-wrap: wrap; row-gap: 4px; }
 body.big .g-top small { flex-basis: 100%; }
 body.big .g-dbg { flex-wrap: wrap; gap: 4px; }
 .g-auto, .g-end { white-space: nowrap; }
+
+/* ---- Ankunft (zurück von Google Maps) */
+.arrive-card { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top)); width: min(440px, calc(100vw - 24px)); background: var(--dark); color: #fff; border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 8px 28px rgba(0,0,0,.35); animation: acIn .35s ease-out; }
+.arrive-card small { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #ffb3b3; }
+.arrive-card b { display: block; font-size: 19px; margin-top: 3px; padding-right: 26px; }
+.arrive-card span { display: block; font-size: 13.5px; opacity: .85; margin-top: 2px; }
+.ac-go { margin-top: 12px; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; padding: 13px; }
+.ac-x { position: absolute; top: 10px; right: 10px; border: 0; background: rgba(255,255,255,.14); color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; line-height: 1; }
+@keyframes acIn { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (min-width: 760px) { .arrive-card { left: auto; right: 80px; transform: none; animation: none; } }
+body.big .arrive-card { zoom: 1.2; }
+.hc-go { display: block; margin-top: 10px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; padding: 10px 12px; width: 100%; text-align: left; }

@@ -125,6 +125,7 @@
     // Startansicht: ganzer Campus im sichtbaren Kartenbereich (über dem Panel)
     state.buildingsGeo = buildings;
     if (!state.here && !to && !state.kiosk && !params.get('level')) fitCampus(buildings);
+    if (!state.here && !state.kiosk) setTimeout(checkArrival, 1200);
   }
   function showHereView() {
     const hp = state.poiById.get(state.here);
@@ -426,7 +427,7 @@
     } else {
       if (state.here && state.poiById.has(state.here)) {
         const hp = state.poiById.get(state.here);
-        html += `<div class="here-card"><span class="hc-ic"><i></i></span><div><small>${esc(t('youAreHere'))}</small><b>${esc(nm(hp))}</b><span>${esc(hp.building ? levelShort(hp.level) + ' | ' + buildingName(hp.building) : t('outdoorArea'))}</span><p>${esc(t('hereHint'))}</p></div><button class="hc-x" data-clearhere aria-label="×">×</button></div>`;
+        html += `<div class="here-card"><span class="hc-ic"><i></i></span><div><small>${esc(t('youAreHere'))}</small><b>${esc(nm(hp))}</b><span>${esc(hp.building ? levelShort(hp.level) + ' | ' + buildingName(hp.building) : t('outdoorArea'))}</span><p>${esc(t('hereHint'))}</p>${(() => { const lr = lastTrip(); return lr && lr.to !== state.here ? `<button class="hc-go" data-herego="${esc(lr.to)}">${esc(t('continueTo', nm(state.poiById.get(lr.to))))} ›</button>` : ''; })()}</div><button class="hc-x" data-clearhere aria-label="×">×</button></div>`;
       }
       // Startseite: wichtige Ziele (Chips) · Kategorien (Balken) · Bereiche mit Karten
       const IMP = [['notaufnahme', 'notfall'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
@@ -496,6 +497,7 @@
       window.addEventListener('pointerup', () => { if (drag && drag.moved) { row.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true }); } drag = null; row.style.scrollSnapType = ''; });
     }
     box.querySelectorAll('[data-clearhere]').forEach((b) => b.addEventListener('click', clearHere));
+    box.querySelectorAll('[data-herego]').forEach((b) => b.addEventListener('click', () => goInside(state.here, b.dataset.herego)));
     box.querySelectorAll('[data-showmap]').forEach((b) => b.addEventListener('click', () => { openCategory(b.dataset.showmap); if (state.mapCat !== b.dataset.showmap) toggleMapCat(b.dataset.showmap); }));
     box.querySelectorAll('[data-mapcat]').forEach((b) => b.addEventListener('click', () => toggleMapCat(state.cat)));
   }
@@ -854,6 +856,7 @@
       // Google Maps führt genau zum Übergabepunkt (Koordinaten): Haupteingang bzw. Tiefgarage, wenn „Über Parkplatz“ gewählt ist.
       // Den Namen, den Google am Ziel anzeigt, kann eine Web-App nicht festlegen – den Zielnamen zeigt unsere App.
       const navPoi = state.poiById.get((state.site.navTargets || {})[r.handover] || r.handover);
+      try { localStorage.setItem('kw-pending', JSON.stringify({ site: state.siteId, to: state.to, h: DRIVE_TO[r.handover] || r.handover, ts: Date.now() })); } catch (e) { /* privat */ }
       const url = `https://www.google.com/maps/dir/?api=1&destination=${navPoi.coord[1].toFixed(6)},${navPoi.coord[0].toFixed(6)}&travelmode=${tm}`;
       // Google Maps in neuem Tab öffnen – die App bleibt im eigenen Tab.
       // (Mit 'noopener' liefert window.open immer null; deshalb opener danach selbst trennen.)
@@ -888,6 +891,66 @@
     const k = Math.PI / 180, x = (b[0] - a[0]) * k * Math.cos(((a[1] + b[1]) / 2) * k), y = (b[1] - a[1]) * k;
     return Math.sqrt(x * x + y * y) * 6371000;
   }
+  // ---- Ankunft: von Google Maps zurück -> automatisch in die Führung im Klinikum wechseln
+  const ENTRANCES = ['haupteingang', 'notfall-eingang', 'haupteingang-az', 'tiefgarage', 'ausstiegszone'];
+  const TRIP_MAX_MS = 8 * 3600e3;
+  function readJson(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  // zuletzt gewähltes Ziel (für „Weiter zu …“ nach dem Scannen eines „Sie sind hier“-Schilds)
+  function lastTrip() {
+    const cands = [readJson('kw-pending'), readJson('kw-lastroute')].filter((x) => x && x.site === state.siteId && Date.now() - x.ts < TRIP_MAX_MS && state.poiById.has(x.to));
+    return cands.sort((a, b) => b.ts - a.ts)[0] || null;
+  }
+  // Sensor-Erlaubnis und Sprachausgabe müssen direkt im Tipp freigeschaltet werden (iPhone)
+  function primeTap() {
+    if (window.KWPdr && !params.has('pdrsim')) KWPdr.requestPermission();
+    try { if (voiceOn() && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) { /* egal */ }
+  }
+  async function goInside(fromId, toId) {
+    primeTap();
+    try { localStorage.removeItem('kw-pending'); } catch (e) { /* privat */ }
+    hideArrival();
+    stopFollow();
+    state.from = fromId; state.to = toId; state.mode = 'walk'; state.viaParking = false;
+    await showRoute();
+    if (state.route && !state.route.leg) startNav();
+  }
+  let arrivalBusy = false;
+  function checkArrival() {
+    const pend = readJson('kw-pending');
+    if (!pend || pend.site !== state.siteId || Date.now() - pend.ts > TRIP_MAX_MS || !state.poiById.has(pend.to)) return;
+    if (arrivalBusy || document.body.classList.contains('following') || $('#arrive-card')) return;
+    if (!navigator.geolocation) return;
+    arrivalBusy = true;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      arrivalBusy = false;
+      const c = [pos.coords.longitude, pos.coords.latitude];
+      const ids = [...new Set([pend.h, ...ENTRANCES])].filter((id) => state.poiById.has(id));
+      const d = ids.map((id) => ({ id, d: distM(c, state.poiById.get(id).coord) })).sort((a, b) => a.d - b.d);
+      if (!d.length || d[0].d > 350) return; // noch nicht am Klinikum
+      const planned = d.find((x) => x.id === pend.h);
+      const start = planned && planned.d <= d[0].d + 40 ? planned.id : d[0].id;
+      showArrival(start, pend.to);
+    }, () => { arrivalBusy = false; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+  }
+  function showArrival(startId, toId) {
+    hideArrival();
+    const el = document.createElement('div'); el.id = 'arrive-card'; el.className = 'arrive-card';
+    el.innerHTML = `<button class="ac-x" data-ac="x" aria-label="×">×</button>
+      <small>${esc(t('arrivedTitle'))}</small>
+      <b>${esc(t('continueTo', nm(state.poiById.get(toId))))}</b>
+      <span>${esc(t('fromStart', nm(state.poiById.get(startId))))}</span>
+      <button class="ac-go" data-ac="go">${esc(t('letsGo'))} ›</button>`;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ac]'); if (!b) return;
+      if (b.dataset.ac === 'go') goInside(startId, toId);
+      else { try { localStorage.removeItem('kw-pending'); } catch (x) { /* privat */ } hideArrival(); }
+    });
+    document.body.appendChild(el);
+    speak(t('arrivedTitle'));
+  }
+  function hideArrival() { const el = document.getElementById('arrive-card'); if (el) el.remove(); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.site) setTimeout(checkArrival, 600); });
+
   // ---- Schritt-für-Schritt-Führung, optional automatisch über Bewegungssensoren (Prototyp)
   let estMarker = null;
   const isVert = (st) => st && (st.icon === '⇕' || st.icon === '⤴');
