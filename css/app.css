@@ -524,3 +524,11 @@ body.od-on .levels { display: none; }
 .est-pin b svg, .est-pin b svg * { stroke: #fff !important; fill: none; }
 .est-pin b svg circle.h { fill: #fff; }
 .est-pin em svg path { fill: #e20000 !important; stroke: #fff !important; }
+
+/* größere Positionsmarke, Startpunkt (blau) während der Navigation ausblenden */
+.est-pin { width: 54px; height: 54px; }
+.est-pin b { border-width: 4px; }
+.est-pin b svg { width: 32px; height: 32px; }
+.est-pin em { top: -21px; width: 28px; height: 20px; margin-left: -14px; }
+.est-pin em svg { width: 28px; height: 20px; }
+body.following .pin.me, body.following .pin.start { display: none; }
