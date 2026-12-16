@@ -703,6 +703,18 @@
         () => resolve(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
     });
   }
+  // Liegt der Punkt auf dem Klinikgelände (Gebäude-Umriss + Rand von ca. 120 m)?
+  let campusBox = null;
+  function inCampus(c) {
+    if (!campusBox && state.buildingsGeo) {
+      let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+      const walk = (a) => { if (typeof a[0] === 'number') { x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); } else a.forEach(walk); };
+      state.buildingsGeo.features.forEach((f) => walk(f.geometry.coordinates));
+      const dy = 120 / 111320, dx = dy / Math.cos(((y0 + y1) / 2) * Math.PI / 180);
+      campusBox = [x0 - dx, y0 - dy, x1 + dx, y1 + dy];
+    }
+    return !!campusBox && c[0] >= campusBox[0] && c[0] <= campusBox[2] && c[1] >= campusBox[1] && c[1] <= campusBox[3];
+  }
   function nearestNode(c, maxDist) {
     let best = null, bd = maxDist;
     for (const n of state.graph.nodes.values()) {
@@ -770,9 +782,13 @@
         const o = arrival && arrival.origins.find((x) => '@' + x.id === state.from);
         startCoord = o ? o.coord : null; startLabel = o ? (o.name[state.lang] || o.name.de) : '';
       }
-      const onCampus = startCoord && nearestNode(startCoord, 45);
+      // Schon auf dem Klinikgelände / im Gebäude? Dann zu Fuß ab dem nächsten Wegpunkt (GPS im Haus ist ungenau)
+      const onCampus = startCoord && (nearestNode(startCoord, 45) || (inCampus(startCoord) && nearestNode(startCoord, 500)));
       if (!startCoord) { startNode = state.poiById.get(state.site.defaultStart).node; startLabel = nm(state.poiById.get(state.site.defaultStart)); }
-      else if (onCampus) { startNode = onCampus.id; }
+      else if (onCampus) {
+        startNode = onCampus.id; state.mode = 'walk'; state.viaParking = false;
+        note.hidden = false; note.textContent = t('onCampusNote');
+      }
     } else {
       startNode = state.poiById.get(state.from).node;
       startLabel = nm(state.poiById.get(state.from));
