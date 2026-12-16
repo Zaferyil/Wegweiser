@@ -1165,13 +1165,14 @@
     const dist = nx ? roundDist(Math.max(0, nx.at - od.s)) : null;
     const then = od.steps[od.si + 2];
     el.hidden = false;
-    el.innerHTML = `<div class="g-top"><small>${esc(fmtMin(restT))} · ${esc(fmtDist(restAll))}</small>
+    patchHtml(el, [`<div class="g-top"><small class="od-rest"></small>
         <button data-o="voice" class="g-voice${voiceOn() ? ' on' : ''}" aria-label="${esc(t(voiceOn() ? 'voiceOff' : 'voiceOn'))}">${voiceOn() ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}</button>
         <button data-o="google" class="g-auto">Google Maps</button>
-        <button data-o="end" class="g-end">${esc(t('stopNav'))}</button></div>
-      <div class="g-main"><span class="g-ic">${main.ic}</span><b>${dist != null ? `<span class="od-dist">${esc(t('inMeters', dist).replace(' m', ' m'))}</span>` : ''}${esc(main.tx)}</b></div>
+        <button data-o="end" class="g-end">${esc(t('stopNav'))}</button></div>`,
+      `<div class="g-main"><span class="g-ic">${main.ic}</span><b>${dist != null ? `<span class="od-dist">${esc(t('inMeters', dist).replace(' m', ' m'))}</span>` : ''}${esc(main.tx)}</b></div>
       ${then ? `<p class="g-hint">${esc(t('odThen'))}: ${esc(then.tx)}</p>` : ''}
-      <p class="od-to">${esc(t('odTo', od.destName))} → ${esc(nm(state.poiById.get(od.to)) || '')}</p>`;
+      <p class="od-to">${esc(t('odTo', od.destName))} → ${esc(nm(state.poiById.get(od.to)) || '')}</p>`]);
+    el.querySelector('.od-rest').textContent = `${fmtMin(restT)} · ${fmtDist(restAll)}`;
   }
   function odArrived() {
     if (!od) return;
@@ -1207,9 +1208,10 @@
   const isVert = (st) => st && (st.icon === '⇕' || st.icon === '⤴');
   const isTurn = (st) => st && (st.icon === '↰' || st.icon === '↱');
   // ---- Sprachansage (Sprachausgabe des Handys, kein Internet nötig)
-  const voiceOn = () => { try { return localStorage.getItem('kw-voice') !== '0'; } catch (x) { return true; } };
+  // Standard: aus – nur wer sie einschaltet, bekommt Sprachansagen (neuer Schlüssel, alter wurde beim Start automatisch gesetzt)
+  const voiceOn = () => { try { return localStorage.getItem('kw-voice-on') === '1'; } catch (x) { return false; } };
   function setVoice(on) {
-    try { localStorage.setItem('kw-voice', on ? '1' : '0'); } catch (x) { /* privat */ }
+    try { localStorage.setItem('kw-voice-on', on ? '1' : '0'); } catch (x) { /* privat */ }
     const c = document.getElementById('chip-voice'); if (c) c.setAttribute('aria-pressed', on ? 'true' : 'false');
     const m = document.getElementById('menu-voice'); if (m) m.checked = on;
     if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
@@ -1294,6 +1296,13 @@
     }
     const z = g.path[g.path.length - 1].node; return { c: z.c, l: z.l || 0, brg: map.getBearing() };
   }
+  // Karte nur dort neu schreiben, wo sich etwas geändert hat – sonst gehen Fingertipps beim Gehen verloren
+  function patchHtml(el, parts) {
+    if (el.children.length !== parts.length || el.dataset.slots !== String(parts.length)) {
+      el.innerHTML = parts.map(() => '<div class="slot"></div>').join(''); el.dataset.slots = String(parts.length);
+    }
+    parts.forEach((h, i) => { const c = el.children[i]; if (c._h !== h) { c.innerHTML = h; c._h = h; c.hidden = !h; } });
+  }
   function renderGuide(fly) {
     const g = state.guide; if (!g || !g.steps.length) return;
     let el = $('#guide');
@@ -1325,13 +1334,14 @@
       ? `<button data-g="floor" class="g-next g-floor">${esc(t('reachedFloor', levelName(+st.level)))}</button>`
       : `<button data-g="-1" ${g.i === 0 ? 'disabled' : ''}>‹ ${esc(t('prevStep'))}</button><button data-g="1" class="g-next" ${last ? 'disabled' : ''}>${esc(t(last ? 'arrived' : 'nextStep'))} ›</button>`;
     el.hidden = false;
-    el.innerHTML = `<div class="g-top"><small>${esc(t('stepOf', g.i + 1, g.steps.length))}</small>
+    patchHtml(el, [`<div class="g-top"><small>${esc(t('stepOf', g.i + 1, g.steps.length))}</small>
         <button data-g="voice" class="g-voice${voiceOn() ? ' on' : ''}" aria-label="${esc(t(voiceOn() ? 'voiceOff' : 'voiceOn'))}" title="${esc(t(voiceOn() ? 'voiceOff' : 'voiceOn'))}">${voiceOn() ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}</button>
         <button data-g="auto" class="g-auto${g.auto ? ' on' : ''}">${esc(t(g.auto ? 'autoOn' : 'autoOff'))}</button>
-        <button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>
-      <div class="g-main"><span class="g-ic">${g.done ? '⚑' : st.icon}</span><b>${esc(st.text)}</b>${lvl}</div>${hint}
-      ${g.auto ? `<div class="g-dbg"><span>👣 ${g.n} · ${Math.round(g.s)} m</span><span>${esc(t('stepLength'))} <button data-g="len" data-d="-0.05">−</button> ${g.stepLen.toFixed(2).replace('.', ',')} m <button data-g="len" data-d="0.05">+</button></span></div>` : ''}
-      <div class="g-btns${g.wait ? ' one' : ''}">${action}</div>`;
+        <button data-g="end" class="g-end">${esc(t('stopNav'))}</button></div>`,
+      `<div class="g-main"><span class="g-ic">${g.done ? '⚑' : st.icon}</span><b>${esc(st.text)}</b>${lvl}</div>${hint}`,
+      `${g.auto ? `<div class="g-dbg"><span class="g-cnt"></span><span>${esc(t('stepLength'))} <button data-g="len" data-d="-0.05">−</button> ${g.stepLen.toFixed(2).replace('.', ',')} m <button data-g="len" data-d="0.05">+</button></span></div>` : ''}`,
+      `<div class="g-btns${g.wait ? ' one' : ''}">${action}</div>`]);
+    const cnt = el.querySelector('.g-cnt'); if (cnt) cnt.textContent = `👣 ${g.n} · ${Math.round(g.s)} m`;
     announce(g, st, nx, rest);
     // Karte: geschätzte Position (Auto) bzw. Anfang des Schritts (manuell)
     const p = g.auto ? posAt(g.s) : { c: g.path[st.index].node.c, l: g.path[st.index].node.l || 0, brg: null };
