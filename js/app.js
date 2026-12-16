@@ -933,17 +933,8 @@
     // Mit dem Auto über den Parkplatz gekommen? Dann zurück zur Tiefgarage
     const pend = readJson('kw-pending');
     const car = recent && ((lr.mode === 'car' && lr.park) || (pend && pend.h === 'tiefgarage')) && state.poiById.has('tiefgarage');
-    let to = car ? 'tiefgarage' : EXITS.find((x) => state.poiById.has(x));
-    if (!car && from !== '__gps') {
-      // kürzester Weg zu einem der Ausgänge
-      const sn = state.poiById.get(from).node; let best = Infinity;
-      for (const x of EXITS.filter((e) => state.poiById.has(e))) {
-        const pth = state.graph.route(sn, state.poiById.get(x).node, { accessible: state.accessible });
-        if (!pth) continue;
-        const d = KWRouter.instructions(pth, { t, levelName, buildingName }).distance;
-        if (d < best) { best = d; to = x; }
-      }
-    }
+    // Standard: Haupteingang (nur wer in der Tiefgarage geparkt hat, wird zum Auto geführt)
+    const to = car ? 'tiefgarage' : (state.poiById.has('haupteingang') ? 'haupteingang' : EXITS.find((x) => state.poiById.has(x)));
     state.from = from; state.to = to; state.mode = 'walk'; state.viaParking = false;
     await showRoute();
     const note = $('#route-note');
