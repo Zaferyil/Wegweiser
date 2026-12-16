@@ -333,6 +333,7 @@
   const SVG = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true">${d.split('|').map((x) => `<path d="${x}"/>`).join('')}${extra}</svg>`;
   const TXT = (s) => `<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="16.5" text-anchor="middle" font-size="${s.length > 1 ? 10.5 : 15}" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">${s}</text></svg>`;
   const ICON = {
+    exit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5"/></svg>',
     wichtig: SVG('M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z'),
     ambulanz: SVG('M6 3.5v5.5a4 4 0 0 0 8 0V3.5|M10 13v2.5a4.5 4.5 0 0 0 9 0v-2', '<circle cx="19" cy="11.5" r="2"/>'),
     klinik: SVG('M4.5 20.5V6.5h15v14|M3 20.5h18|M10 20.5v-4h4v4|M12 9v5|M9.5 11.5h5'),
@@ -420,7 +421,8 @@
     if (has('parken')) T.push(`<button class="mtile" data-cat="parken">${ICON.parken}<span>${esc(t('cat.parken'))}</span></button>`);
     T.push(`<button class="mtile" data-cat="__visit">${ICON.clock}<span>${esc(t('visitorInfo'))}</span></button>`);
     T.push(`<button class="mtile all" data-cat="__all">${ICON.arrow}<span>${esc(t('allTargets'))}</span></button>`);
-    let h = state.poiById.has('notaufnahme') ? `<button class="memerg" data-quick="notaufnahme">${ICON.notfall}<span>${esc(nm(state.poiById.get('notaufnahme')).split(' / ')[0])}</span><i>›</i></button>` : '';
+    let h = '<div class="mtop">' + (state.poiById.has('notaufnahme') ? `<button class="memerg" data-quick="notaufnahme">${ICON.notfall}<span>${esc(nm(state.poiById.get('notaufnahme')).split(' / ')[0])}</span></button>` : '')
+      + `<button class="memerg mexit" data-exit>${ICON.exit}<span>${esc(t('exitBtn'))}</span></button></div>`;
     return h + `<div class="mtiles">${T.join('')}</div>`;
   }
   function renderResults() {
@@ -475,8 +477,9 @@
         html += mobileHome(visible);
       } else {
       // Startseite: wichtige Ziele (Chips) · Kategorien (Balken) · Bereiche mit Karten
-      const IMP = [['notaufnahme', 'notfall'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
-      html += '<div class="imp-wrap"><button class="imp-nav prev" data-impnav="-1" aria-label="‹">‹</button><div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || state.poiById.has(id)).map(([id, ic]) => {
+      const IMP = [['notaufnahme', 'notfall'], ['__exit', 'exit'], ['information', 'info'], ['aufnahme', 'verwaltung'], ['__wc', 'wc'], ['labor', 'diagnostik'], ['cafeteria', 'service'], ['haupteingang', 'arrow'], ['tiefgarage', 'parken']];
+      html += '<div class="imp-wrap"><button class="imp-nav prev" data-impnav="-1" aria-label="‹">‹</button><div class="imp-row">' + IMP.filter(([id]) => id === '__wc' || id === '__exit' || state.poiById.has(id)).map(([id, ic]) => {
+        if (id === '__exit') return `<button class="imp exit" data-exit>${ICON.exit}<span>${esc(t('exitBtn'))}</span></button>`;
         const label = id === '__wc' ? t('qWc') : nm(state.poiById.get(id)).split(' / ')[0];
         return `<button class="imp${id === 'notaufnahme' ? ' urgent' : ''}" ${id === '__wc' || id === 'notaufnahme' ? `data-quick="${id === '__wc' ? 'wc' : id}"` : `data-poi="${esc(id)}"`}>${ICON[ic] || ''}<span>${esc(label)}</span></button>`;
       }).join('') + '</div><button class="imp-nav next" data-impnav="1" aria-label="›">›</button></div>';
@@ -533,6 +536,7 @@
       window.addEventListener('pointerup', () => { if (drag && drag.moved) { row.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true }); } drag = null; row.style.scrollSnapType = ''; });
     }
     box.querySelectorAll('[data-clearhere]').forEach((b) => b.addEventListener('click', clearHere));
+    box.querySelectorAll('[data-exit]').forEach((b) => b.addEventListener('click', goExit));
     box.querySelectorAll('[data-herego]').forEach((b) => b.addEventListener('click', () => goInside(state.here, b.dataset.herego)));
     box.querySelectorAll('[data-showmap]').forEach((b) => b.addEventListener('click', () => { openCategory(b.dataset.showmap); if (state.mapCat !== b.dataset.showmap) toggleMapCat(b.dataset.showmap); }));
     box.querySelectorAll('[data-mapcat]').forEach((b) => b.addEventListener('click', () => toggleMapCat(state.cat)));
@@ -913,6 +917,39 @@
 
   // ---- Start: Auto/Rad -> Navigations-App des Handys; zu Fuß -> Mitlaufen auf der Karte
   let watchId = null, meMarker = null;
+  // ---- Ausgang: vom wahrscheinlichen Standort zum nächsten Ausgang (oder zurück zum Auto)
+  const EXITS = ['haupteingang', 'haupteingang-az'];
+  async function goExit() {
+    let from = null, why = '';
+    const lr = readJson('kw-lastroute');
+    const recent = lr && lr.site === state.siteId && Date.now() - lr.ts < 8 * 3600e3 && state.poiById.has(lr.to) && !EXITS.includes(lr.to);
+    if (state.here && !EXITS.includes(state.here)) { from = state.here; }
+    else if (recent) { from = lr.to; why = 'last'; }
+    else {
+      const c = await locate();
+      if (c && inCampus(c)) { from = '__gps'; }
+    }
+    if (!from) { from = '__gps'; }
+    // Mit dem Auto über den Parkplatz gekommen? Dann zurück zur Tiefgarage
+    const pend = readJson('kw-pending');
+    const car = recent && ((lr.mode === 'car' && lr.park) || (pend && pend.h === 'tiefgarage')) && state.poiById.has('tiefgarage');
+    let to = car ? 'tiefgarage' : EXITS.find((x) => state.poiById.has(x));
+    if (!car && from !== '__gps') {
+      // kürzester Weg zu einem der Ausgänge
+      const sn = state.poiById.get(from).node; let best = Infinity;
+      for (const x of EXITS.filter((e) => state.poiById.has(e))) {
+        const pth = state.graph.route(sn, state.poiById.get(x).node, { accessible: state.accessible });
+        if (!pth) continue;
+        const d = KWRouter.instructions(pth, { t, levelName, buildingName }).distance;
+        if (d < best) { best = d; to = x; }
+      }
+    }
+    state.from = from; state.to = to; state.mode = 'walk'; state.viaParking = false;
+    await showRoute();
+    const note = $('#route-note');
+    const msg = [why === 'last' ? t('exitFromLast', nm(state.poiById.get(from))) : '', car ? t('exitToCar') : ''].filter(Boolean).join(' ');
+    if (msg) { note.hidden = false; note.textContent = msg + (note.textContent && note.textContent !== msg ? ' ' + note.textContent : ''); }
+  }
   function startNav(opts) {
     const r = state.route;
     if (!r) return;

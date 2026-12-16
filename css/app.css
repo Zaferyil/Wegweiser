@@ -532,3 +532,12 @@ body.od-on .levels { display: none; }
 .est-pin em { top: -21px; width: 28px; height: 20px; margin-left: -14px; }
 .est-pin em svg { width: 28px; height: 20px; }
 body.following .pin.me, body.following .pin.start { display: none; }
+
+/* Ausgang */
+@media (max-width: 760px) {
+  .mtop { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 8px; }
+  .mtop .memerg { margin: 0; }
+  .memerg.mexit { background: var(--anthrazit); }
+}
+.imp.exit { background: var(--anthrazit); border-color: var(--anthrazit); color: #fff; }
+.imp.exit svg { color: #fff; }
