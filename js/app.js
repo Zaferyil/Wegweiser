@@ -634,9 +634,17 @@
   }
 
   // Eigene Position während der Führung: pulsierender Punkt mit Pfeil in Gehrichtung (Karte ist in Gehrichtung gedreht)
-  function navPin() {
+  const NAV_FIG = {
+    walk: '<circle class="h" cx="13" cy="4.5" r="2.1"/><path d="M10 21l2.5-6.5L15 17v4M9 11l1.5-4 3 .8 2 3.7 2.5 1M10.5 7L7 9.5V13"/>',
+    bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h6l2 7M10 9l3 7h-7M9 6.5h3M15 9l-1.2-3H16"/>',
+    car: '<path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 12h17M5 16.5h14v2h-2.5M5 16.5v2h2.5"/>',
+  };
+  // Eigene Position während der Führung: Figur (Fußgänger/Rad/Auto) im roten Kreis, davor ein Richtungspfeil.
+  // Die Karte ist in Gehrichtung gedreht – der Pfeil zeigt deshalb immer nach vorn.
+  function navPin(mode) {
     const d = document.createElement('div'); d.className = 'est-pin';
-    d.innerHTML = '<i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z" fill="#fff"/></svg></b>';
+    d.innerHTML = '<i></i><i></i><em><svg viewBox="0 0 20 14"><path d="M10 1.5L18.5 12.5H1.5z" fill="#e20000" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></em>'
+      + `<b><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${NAV_FIG[mode] || NAV_FIG.walk}</svg></b>`;
     return d;
   }
   function pin(kind) {
@@ -1096,7 +1104,7 @@
     } else od.off = 0;
     if (sp.d <= offLimit) od.s = Math.max(od.s, sp.s);
     const shown = sp.d <= offLimit ? sp.c : c;
-    if (!meMarker) meMarker = new maplibregl.Marker({ element: navPin() }).setLngLat(shown).addTo(map);
+    if (!meMarker) meMarker = new maplibregl.Marker({ element: navPin(od.mode) }).setLngLat(shown).addTo(map);
     else meMarker.setLngLat(shown);
     while (od.si < od.steps.length - 1 && od.steps[od.si + 1].at <= od.s + 3) od.si++;
     renderOd();
