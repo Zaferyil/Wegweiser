@@ -936,6 +936,8 @@
       watchId = navigator.geolocation.watchPosition((pos) => {
         const c = [pos.coords.longitude, pos.coords.latitude];
         const near = Math.min(...r.path.map((p) => distM(c, p.node.c))) < 120 && pos.coords.accuracy < 60;
+        // Läuft die Schritt-Erkennung, zeigt nur der rote Pfeil die Position (GPS ist im Haus zu ungenau)
+        if (state.guide && state.guide.auto) { if (meMarker) { meMarker.remove(); meMarker = null; } return; }
         if (!near) {
           if (meMarker) { meMarker.remove(); meMarker = null; }
           if (!warned) { warned = true; toast(t('gpsFar')); }
